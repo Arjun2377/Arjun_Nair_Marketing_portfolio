@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arjun Nair | Interactive Portfolio</title>
+    <!-- Chosen Palette: Warm Neutral Harmony -->
+    <!-- Application Structure Plan: A 4-tab SPA (Overview, Digital Marketing, Content, Research/Client). This dashboard structure was chosen over a linear resume to align with user tasks (e.g., a recruiter for a "content" role can click the "Content" tab). It allows for targeted exploration and interactive drill-down into skills and projects, enhancing usability. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: Overall Skills -> Goal: Inform/Compare -> Viz: Radar Chart -> Interaction: Hover -> Justification: Shows multi-dimensional skill balance -> Library: Chart.js.
+        - Report Info: IHQ Research tasks -> Goal: Organize/Compare -> Viz: Horizontal Bar Chart -> Interaction: Hover -> Justification: Visualizes time allocation for research process -> Library: Chart.js.
+        - Report Info: Marketing Process (SEO, Create, Manage) -> Goal: Organize -> Viz: HTML/CSS Diagram -> Interaction: Click to show/hide text -> Justification: Interactive flow diagram without SVG/Mermaid -> Library: Vanilla JS.
+        - Report Info: Copywriting Projects -> Goal: Inform/Organize -> Viz: HTML/CSS Sub-Tabs -> Interaction: Click to show sample -> Justification: Interactive showcase for text-heavy samples -> Library: Vanilla JS. 
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .tab-active {
+            background-color: #1E40AF;
+            color: white;
+            border-color: #1E40AF;
+        }
+        .tab-inactive {
+            background-color: white;
+            color: #374151;
+            border-color: #D1D5DB;
+        }
+        .content-panel { display: none; }
+        .content-active { display: block; }
+        .sub-tab-active {
+            background-color: #EFF6FF;
+            color: #1E40AF;
+            font-weight: 600;
+        }
+        .sub-tab-inactive {
+            background-color: white;
+            color: #4B5563;
+        }
+        .sub-content-panel { display: none; }
+        .sub-content-active { display: block; }
+
+        .process-step {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .process-step:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-900">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <h1 class="text-3xl font-bold text-blue-800">Arjun Nair's Interactive Report</h1>
+            <p class="text-lg text-gray-600">BBA Marketing | Digital Strategy, Content & Client Relations</p>
+        </div>
+    </header>
+
+    <!-- Tab Navigation -->
+    <nav class="bg-white shadow-md sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-4 py-4">
+                <button id="nav-overview" class="nav-tab px-4 py-2 font-medium rounded-md border text-sm sm:text-base">
+                    Overview & Skills
+                </button>
+                <button id="nav-digital-marketing" class="nav-tab px-4 py-2 font-medium rounded-md border text-sm sm:text-base">
+                    Digital Marketing & SEO
+                </button>
+                <button id="nav-content-copywriting" class="nav-tab px-4 py-2 font-medium rounded-md border text-sm sm:text-base">
+                    Content & Copywriting
+                </button>
+                <button id="nav-research-clients" class="nav-tab px-4 py-2 font-medium rounded-md border text-sm sm:text-base">
+                    Research & Client Relations
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+
+        <!-- ===== Panel 1: Overview & Skills ===== -->
+        <div id="content-overview" class="content-panel">
+            <p class="text-gray-700 mb-6 text-lg">
+                This overview provides a high-level summary of my professional objective, core certifications, and a visual breakdown of my primary skill areas. This dashboard is designed to give you a quick, comprehensive understanding of my capabilities at a glance.
+            </p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Left Column: Objective & Certs -->
+                <div class="bg-white p-6 rounded-lg shadow-sm">
+                    <h2 class="text-2xl font-semibold text-blue-800 mb-4">Career Objective</h2>
+                    <p class="text-gray-600 mb-6">
+                        A final-year BBA Marketing student seeking an internship to gain hands-on experience in campaign strategy, content planning, audience engagement, client relations, and digital marketing. Known for clear communication, I aim to contribute positively to a dynamic marketing team.
+                    </p>
+
+                    <h2 class="text-2xl font-semibold text-blue-800 mb-4">Key Certifications</h2>
+                    <ul class="space-y-3">
+                        <li class="flex items-start">
+                            <span class="text-green-500 mr-3 mt-1">&#10003;</span>
+                            <span class="text-gray-700">Google: Foundation of Digital Marketing and E-commerce (Coursera, 2025)</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-green-500 mr-3 mt-1">&#10003;</span>
+                            <span class="text-gray-700">Google: Attracting and Engaging Consumers Online (Coursera, 2025)</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Right Column: Skills Radar Chart -->
+                <div class="bg-white p-6 rounded-lg shadow-sm">
+                    <h2 class="text-2xl font-semibold text-blue-800 mb-4 text-center">Core Skill Distribution</h2>
+                    <p class="text-center text-gray-600 mb-4 text-sm">Hover over the chart to see skill levels. This visualization combines multiple experiences from the report into a single summary.</p>
+                    <div class="chart-container">
+                        <canvas id="skillsRadarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== Panel 2: Digital Marketing & SEO ===== -->
+        <div id="content-digital-marketing" class="content-panel">
+            <p class="text-gray-700 mb-6 text-lg">
+                This section details my hands-on experience in digital marketing, focusing on Search Engine Optimization (SEO) and creative campaign execution. Explore my internship at Wockhardt and the interactive process flow derived from my technical skills.
+            </p>
+
+            <!-- Case Study: Wockhardt -->
+            <div class="bg-white p-6 rounded-lg shadow-sm mb-6">
+                <h3 class="text-xl font-semibold text-blue-800 mb-2">Case Study: Wockhardt (Digital & Creative Marketing Intern)</h3>
+                <p class="text-gray-600 mb-4">At Wockhardt, I was responsible for optimizing doctor profiles for SEO and managing social media for international partners. This required a balance of technical SEO knowledge, creative content generation using tools like Comfy Ui, and strict adherence to deadlines.</p>
+                <ul class="list-disc list-inside space-y-1 text-gray-700">
+                    <li>Optimized doctor profiles for search engine visibility.</li>
+                    <li>Managed and created social media posts for international partners.</li>
+                    <li>Learned and utilized Comfy Ui for efficient creative asset generation.</li>
+                </ul>
+            </div>
+
+            <!-- Interactive Process Flow -->
+            <h2 class="text-2xl font-semibold text-blue-800 mb-4 text-center">Interactive Marketing Process Flow</h2>
+            <p class="text-center text-gray-600 mb-6 text-sm">Click on each step below to see the tools and skills I apply at each stage.</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+                <!-- Step 1: Optimize -->
+                <div class="process-step bg-white p-6 rounded-lg shadow-sm border-t-4 border-blue-600" data-target="process-1">
+                    <h3 class="text-lg font-semibold text-blue-600">1. OPTIMIZE</h3>
+                    <p class="text-sm text-gray-500">SEO & Platform Setup</p>
+                </div>
+                <!-- Step 2: Create -->
+                <div class="process-step bg-white p-6 rounded-lg shadow-sm border-t-4 border-amber-500" data-target="process-2">
+                    <h3 class="text-lg font-semibold text-amber-600">2. CREATE</h3>
+                    <p class="text-sm text-gray-500">Content & Creatives</p>
+                </div>
+                <!-- Step 3: Manage -->
+                <div class="process-step bg-white p-6 rounded-lg shadow-sm border-t-4 border-green-600" data-target="process-3">
+                    <h3 class="text-lg font-semibold text-green-600">3. MANAGE</h3>
+                    <p class="text-sm text-gray-500">Engagement & Ads</p>
+                </div>
+            </div>
+
+            <!-- Process Details (Hidden by default) -->
+            <div id="process-1" class="process-detail hidden bg-white p-6 rounded-lg shadow-sm mt-4 border-l-4 border-blue-600">
+                <h4 class="text-lg font-semibold text-blue-800">Optimize: SEO, WordPress, and AdSense</h4>
+                <p class="text-gray-700">This stage involves foundational setup. I use my knowledge of SEO to optimize profiles and articles (like at Wockhardt) and manage content delivery and monetization through platforms like WordPress and Google AdSense.</p>
+            </div>
+            <div id="process-2" class="process-detail hidden bg-white p-6 rounded-lg shadow-sm mt-4 border-l-4 border-amber-500">
+                <h4 class="text-lg font-semibold text-amber-700">Create: Comfy Ui, Canva, and Premiere</h4>
+                <p class="text-gray-700">This is the creative generation stage. I am proficient in using AI-driven tools like Comfy Ui for efficient asset creation, Canva for professional graphics, and Adobe Premiere for video content.</p>
+            </div>
+            <div id="process-3" class="process-detail hidden bg-white p-6 rounded-lg shadow-sm mt-4 border-l-4 border-green-600">
+                <h4 class="text-lg font-semibold text-green-700">Manage: Social Media & Campaigns</h4>
+                <p class="text-gray-700">This stage involves publishing and managing content. My experience includes running social media for international partners, planning content, and engaging with audiences to build community and drive campaign goals.</p>
+            </div>
+        </div>
+
+        <!-- ===== Panel 3: Content & Copywriting ===== -->
+        <div id="content-content-copywriting" class="content-panel">
+            <p class="text-gray-700 mb-6 text-lg">
+                As a Copywriting Head and creative intern, I have a strong foundation in producing diverse written content. This section provides an interactive showcase of my work, from brand naming and ad copy to technical writing. Click the tabs below to explore different samples.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Left Column: Experience -->
+                <div class="md:col-span-1 space-y-6">
+                    <div class="bg-white p-6 rounded-lg shadow-sm">
+                        <h3 class="text-xl font-semibold text-blue-800 mb-2">CONDIVE CREATIVE STUDIOS</h3>
+                        <p class="text-gray-600">As Copywriting Head, I handled all written content and managed client interactions, delivering high-quality copy for various projects under tight deadlines.</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-sm">
+                        <h3 class="text-xl font-semibold text-blue-800 mb-2">Guava blogspot</h3>
+                        <p class="text-gray-600">As Co-C.E.O, I drove marketing and learned to manage consumer and investor expectations, requiring strong persuasion and negotiation skills in all communications.</p>
+                    </div>
+                </div>
+
+                <!-- Right Column: Interactive Samples -->
+                <div class="md:col-span-2 bg-white p-6 rounded-lg shadow-sm">
+                    <h2 class="text-2xl font-semibold text-blue-800 mb-4">Interactive Copywriting Samples</h2>
+                    <!-- Sub-Navigation -->
+                    <div class="flex border-b border-gray-200 mb-4">
+                        <button class="sub-tab p-3 text-sm font-medium" data-target="sample-a">A. Ad Copy & Branding</button>
+                        <button class="sub-tab p-3 text-sm font-medium" data-target="sample-b">B. Persuasive PSA</button>
+                        <button class="sub-tab p-3 text-sm font-medium" data-target="sample-c">C. Technical Writing</button>
+                    </div>
+
+                    <!-- Sub-Content Panels -->
+                    <div id="sample-a" class="sub-content-panel space-y-3">
+                        <h4 class="text-lg font-semibold text-gray-800">Sample: Ad Agency Naming ("lehr")</h4>
+                        <p class="text-gray-600"><strong class="text-gray-900">Agency Name:</strong> lehr</p>
+                        <p class="text-gray-600"><strong class="text-gray-900">Tagline:</strong> lehr: Learn. Lead. Launch.</p>
+                        <p class="text-gray-600"><strong class="text-gray-900">Analysis:</strong> This name implies a strategic process (learning) that leads to market leadership (leading) and execution (launch). It's short, modern, and professional.</p>
+                    </div>
+                    <div id="sample-b" class="sub-content-panel space-y-3">
+                        <h4 class="text-lg font-semibold text-gray-800">Sample: PSA Campaign (Seatbelt Poster)</h4>
+                        <p class="text-gray-600"><strong class="text-gray-900">Headline:</strong> The Two-Second Action That Buys You a Lifetime.</p>
+                        <p class="text-gray-600"><strong class="text-gray-900">Body:</strong> When you buckle up, you’re activating the most powerful safety tech in your vehicle. It takes two seconds but reduces serious injury risk by nearly 50%. Don’t skip the step that matters most.</p>
+                        <p class="text-gray-600"><strong class="text-gray-900">Call to Action:</strong> Click. Buckle. Live.</p>
+                    </div>
+                    <div id="sample-c" class="sub-content-panel space-y-3">
+                        <h4 class="text-lg font-semibold text-gray-800">Sample: Technical Report (Hallucinogens)</h4>
+                        <p class="text-gray-600"><strong class="text-gray-900">Title:</strong> The Neurobiological and Behavioral Effects of Common Hallucinogens on the Human Brain: A Preliminary Review</body_copy>
+                        <p class="text-gray-600"><strong class="text-gray-900">Abstract Excerpt:</strong> "This report investigates the complex mechanism of action of selected hallucinogenic compounds... Focusing on known interactions with serotonergic systems, the analysis synthesizes current pharmacological research with observed behavioral data..."</p>
+                        <p class="text-gray-600"><strong class="text-gray-900">Analysis:</strong> Demonstrates ability to handle complex, research-heavy topics, using precise, formal language for a scientific audience.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== Panel 4: Research & Client Relations ===== -->
+        <div id="content-research-clients" class="content-panel">
+            <p class="text-gray-700 mb-6 text-lg">
+                A key part of my marketing experience is understanding the customer. This section covers my direct experience in market research, client communication, and stakeholder management from my internships and leadership roles.
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Left Column: Experience -->
+                <div class="bg-white p-6 rounded-lg shadow-sm">
+                    <h2 class="text-2xl font-semibold text-blue-800 mb-4">Key Experience</h2>
+                    <div class="mb-4">
+                        <h3 class="text-lg font-semibold text-gray-800">IHQ health tech (Marketing and Research Intern)</h3>
+                        <p class="text-gray-600">Conducted market research, analysis, and surveys. Learned firsthand about the company-client relationship in a dynamic startup environment and communicated directly with clients.</p>
+                    </div>
+                    <div class="mb-4">
+                        <h3 class="text-lg font-semibold text-gray-800">CONDIVE CREATIVE STUDIOS (Copy writing head)</h3>
+                        <p class="text-gray-600">Was the primary point of contact for all copywriting projects, handling client interactions and relationship management from brief to delivery.</p>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-800">Guava blogspot (Co- C.E.O)</h3>
+                        <p class="text-gray-600">Managed consumer expectations and investor relations, developing negotiation and persuasion skills to boost team morale and company exposure.</p>
+                    </div>
+                </div>
+
+                <!-- Right Column: Research Chart -->
+                <div class="bg-white p-6 rounded-lg shadow-sm">
+                    <h2 class="text-2xl font-semibold text-blue-800 mb-4 text-center">Market Research Task Allocation</h2>
+                    <p class="text-center text-gray-600 mb-4 text-sm">This chart visualizes the approximate breakdown of my responsibilities during the IHQ health tech internship, based on the report's focus.</p>
+                    <div class="chart-container" style="max-width: 600px; height: 350px;">
+                        <canvas id="researchBarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-blue-800 text-white mt-12 py-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <h3 class="text-2xl font-semibold mb-3">Contact Me</h3>
+            <p class="text-blue-100 mb-6">I'm actively seeking internship opportunities and would love to connect.</p>
+            <div class="flex flex-col sm:flex-row justify-center space-y-4 sm:space-y-0 sm:space-x-6">
+                <a href="mailto:arj.nai.vpsm23@dypatil.edu" class="inline-block bg-white text-blue-800 font-medium px-6 py-2 rounded-lg hover:bg-gray-100 transition-colors">
+                    Email: arj.nai.vpsm23@dypatil.edu
+                </a>
+                <a href="https://www.linkedin.com/in/ArjunNair0603" target="_blank" class="inline-block bg-white text-blue-800 font-medium px-6 py-2 rounded-lg hover:bg-gray-100 transition-colors">
+                    LinkedIn: /in/ArjunNair0603
+                </a>
+            </div>
+        </div>
+    </footer>
+
+<script>
+    let activeTab = 'overview';
+    let activeSubTab = 'sample-a';
+    let activeProcess = null;
+
+    const tabs = document.querySelectorAll('.nav-tab');
+    const contents = document.querySelectorAll('.content-panel');
+    const subTabs = document.querySelectorAll('.sub-tab');
+    const subContents = document.querySelectorAll('.sub-content-panel');
+    const processSteps = document.querySelectorAll('.process-step');
+    const processDetails = document.querySelectorAll('.process-detail');
+
+    function showContent(tabId) {
+        contents.forEach(content => {
+            if (content.id === `content-${tabId}`) {
+                content.classList.add('content-active');
+            } else {
+                content.classList.remove('content-active');
+            }
+        });
+
+        tabs.forEach(tab => {
+            if (tab.id === `nav-${tabId}`) {
+                tab.classList.add('tab-active');
+                tab.classList.remove('tab-inactive');
+            } else {
+                tab.classList.remove('tab-active');
+                tab.classList.add('tab-inactive');
+            }
+        });
+        activeTab = tabId;
+    }
+
+    function showSubContent(subTabId) {
+        subContents.forEach(content => {
+            if (content.id === subTabId) {
+                content.classList.add('sub-content-active');
+            } else {
+                content.classList.remove('sub-content-active');
+            }
+        });
+
+        subTabs.forEach(tab => {
+            if (tab.dataset.target === subTabId) {
+                tab.classList.add('sub-tab-active');
+                tab.classList.remove('sub-tab-inactive');
+            } else {
+                tab.classList.remove('sub-tab-active');
+                tab.classList.add('sub-tab-inactive');
+            }
+        });
+        activeSubTab = subTabId;
+    }
+
+    function showProcessDetail(processId) {
+        processDetails.forEach(detail => {
+            if (detail.id === processId) {
+                detail.classList.toggle('hidden');
+            } else {
+                detail.classList.add('hidden');
+            }
+        });
+        activeProcess = activeProcess === processId ? null : processId;
+    }
+
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            const tabId = tab.id.split('-')[1];
+            showContent(tabId);
+        });
+    });
+
+    subTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            showSubContent(tab.dataset.target);
+        });
+    });
+
+    processSteps.forEach(step => {
+        step.addEventListener('click', () => {
+            showProcessDetail(step.dataset.target);
+        });
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        showContent(activeTab);
+        showSubContent(activeSubTab);
+
+        const radarCtx = document.getElementById('skillsRadarChart').getContext('2d');
+        new Chart(radarCtx, {
+            type: 'radar',
+            data: {
+                labels: ['SEO', 'Copywriting', 'Market Research', 'Client Relations', 'Content Strategy', 'AI Tools (ComfyUi)'],
+                datasets: [{
+                    label: 'Skill Level (out of 10)',
+                    data: [8, 9, 7, 8, 7, 6],
+                    backgroundColor: 'rgba(30, 64, 175, 0.2)',
+                    borderColor: 'rgba(30, 64, 175, 1)',
+                    borderWidth: 2,
+                    pointBackgroundColor: 'rgba(30, 64, 175, 1)',
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                responsive: true,
+                scales: {
+                    r: {
+                        angleLines: { color: '#D1D5DB' },
+                        grid: { color: '#E5E7EB' },
+                        pointLabels: {
+                            font: { size: 13, weight: '500' },
+                            color: '#1F2937'
+                        },
+                        ticks: {
+                            backdropColor: 'white',
+                            color: '#4B5563',
+                            stepSize: 2
+                        },
+                        min: 0,
+                        max: 10
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: { color: '#1F2937' }
+                    }
+                }
+            }
+        });
+
+        const barCtx = document.getElementById('researchBarChart').getContext('2d');
+        new Chart(barCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Market Analysis', 'Survey Conduction', 'Client Communication'],
+                datasets: [{
+                    label: 'Task Allocation % (from IHQ Internship)',
+                    data: [40, 35, 25],
+                    backgroundColor: [
+                        'rgba(59, 130, 246, 0.7)',
+                        'rgba(245, 158, 11, 0.7)',
+                        'rgba(16, 185, 129, 0.7)',
+                    ],
+                    borderColor: [
+                        'rgba(59, 130, 246, 1)',
+                        'rgba(245, 158, 11, 1)',
+                        'rgba(16, 185, 129, 1)',
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                maintainAspectRatio: false,
+                responsive: true,
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        grid: { color: '#E5E7EB' },
+                        ticks: { color: '#374151' }
+                    },
+                    y: {
+                        grid: { display: false },
+                        ticks: { color: '#1F2937', font: { weight: '500' } }
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `${context.dataset.label}: ${context.raw}%`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    });
+</script>
+
+</body>
+</html>
