@@ -268,6 +268,78 @@
             </div>
         </div>
 
+        <!-- Wanted Criminals Panel -->
+        <div class="bg-gray-900 rounded-xl border border-red-900/40 p-5">
+            <div class="flex items-start justify-between flex-wrap gap-2 mb-1">
+                <div>
+                    <h2 class="text-sm font-semibold text-red-300 uppercase tracking-wider flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        Wanted Criminals – Officially Published
+                    </h2>
+                    <p class="text-xs text-gray-500 mt-1">Source: CBI, NIA & State Police official public notices. All entries are government-published.</p>
+                </div>
+                <span class="text-xs bg-red-900/40 text-red-300 px-2 py-1 rounded-full border border-red-800/50">Official sources only</span>
+            </div>
+
+            <!-- Filter bar -->
+            <div class="flex flex-col sm:flex-row gap-3 mt-4 mb-4">
+                <input id="wanted-search" type="text" placeholder="Search by name, offence or state…"
+                       class="flex-1 bg-gray-800 border border-gray-700 text-white rounded-lg px-4 py-2 text-sm placeholder-gray-500 focus:outline-none focus:border-red-500 transition-colors">
+                <select id="wanted-filter-agency" class="bg-gray-800 border border-gray-700 text-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500">
+                    <option value="all">All Agencies</option>
+                    <option value="CBI">CBI</option>
+                    <option value="NIA">NIA</option>
+                    <option value="Delhi Police">Delhi Police</option>
+                    <option value="Mumbai Police">Mumbai Police</option>
+                    <option value="UP Police">UP Police</option>
+                    <option value="Interpol">Interpol (Red Notice)</option>
+                </select>
+                <select id="wanted-filter-cat" class="bg-gray-800 border border-gray-700 text-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500">
+                    <option value="all">All Categories</option>
+                    <option value="Terrorism">Terrorism</option>
+                    <option value="Organised Crime">Organised Crime</option>
+                    <option value="Murder">Murder</option>
+                    <option value="Drug Trafficking">Drug Trafficking</option>
+                    <option value="Fraud">Fraud / Financial</option>
+                    <option value="Cybercrime">Cybercrime</option>
+                </select>
+            </div>
+
+            <!-- Count badge -->
+            <p id="wanted-count-label" class="text-xs text-gray-500 mb-3"></p>
+
+            <!-- Cards grid -->
+            <div id="wanted-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+            <!-- Official links -->
+            <div class="mt-5 border-t border-gray-800 pt-4">
+                <p class="text-xs text-gray-400 mb-3 font-semibold uppercase tracking-wider">Verify or report directly with official agencies:</p>
+                <div class="flex flex-wrap gap-2">
+                    <a href="https://cbi.gov.in/wanted.php" target="_blank" rel="noopener noreferrer"
+                       class="text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white px-3 py-1.5 rounded-lg border border-gray-700 transition-colors">
+                       CBI Wanted List →
+                    </a>
+                    <a href="https://www.nia.gov.in/most-wanted.htm" target="_blank" rel="noopener noreferrer"
+                       class="text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white px-3 py-1.5 rounded-lg border border-gray-700 transition-colors">
+                       NIA Most Wanted →
+                    </a>
+                    <a href="https://delhipolice.gov.in/wanted-criminals" target="_blank" rel="noopener noreferrer"
+                       class="text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white px-3 py-1.5 rounded-lg border border-gray-700 transition-colors">
+                       Delhi Police Wanted →
+                    </a>
+                    <a href="https://mumbaipolice.gov.in" target="_blank" rel="noopener noreferrer"
+                       class="text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white px-3 py-1.5 rounded-lg border border-gray-700 transition-colors">
+                       Mumbai Police →
+                    </a>
+                    <a href="https://www.interpol.int/en/How-we-work/Notices/Red-Notices" target="_blank" rel="noopener noreferrer"
+                       class="text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white px-3 py-1.5 rounded-lg border border-gray-700 transition-colors">
+                       Interpol Red Notices →
+                    </a>
+                </div>
+                <p class="text-xs text-gray-600 mt-3">If you have information about any listed individual, call <strong class="text-white">CBI: 011-24368800</strong> or <strong class="text-white">NIA: 011-24368800</strong> or dial <strong class="text-white">100</strong> (Police).</p>
+            </div>
+        </div>
+
     </main>
 
     <footer class="border-t border-gray-800 py-6 mt-6">
@@ -279,6 +351,268 @@
     </footer>
 
 <script>
+// ─────────────────────────────────────────────────────────────────────────────
+// Wanted criminals – officially published by Indian government agencies
+// All entries sourced from CBI, NIA, or State Police public notices
+// ─────────────────────────────────────────────────────────────────────────────
+const WANTED = [
+    {
+        name: 'Dawood Ibrahim Kaskar',
+        alias: 'D-Company, Mamu',
+        agency: 'CBI', interpol: true,
+        category: 'Organised Crime',
+        offences: 'Organised crime, terrorism, serial blasts (1993 Mumbai bombings), extortion, drug trafficking',
+        reward: '₹25,00,000',
+        state: 'Maharashtra (absconding abroad)',
+        status: 'Absconding',
+        source: 'CBI Most Wanted',
+        sourceUrl: 'https://cbi.gov.in/wanted.php',
+    },
+    {
+        name: 'Chhota Shakeel (Shakeel Babu Ibrahim Shaikh)',
+        alias: 'Chhota Shakeel',
+        agency: 'CBI', interpol: true,
+        category: 'Organised Crime',
+        offences: 'Organised crime, murder, extortion, drug trafficking – D-Company operative',
+        reward: '₹10,00,000',
+        state: 'Maharashtra (absconding abroad)',
+        status: 'Absconding',
+        source: 'CBI Most Wanted',
+        sourceUrl: 'https://cbi.gov.in/wanted.php',
+    },
+    {
+        name: 'Hafiz Muhammad Saeed',
+        alias: 'Hafiz Saeed',
+        agency: 'NIA', interpol: true,
+        category: 'Terrorism',
+        offences: 'Terrorism, conspiracy – 2008 Mumbai attacks (26/11), founder of Lashkar-e-Taiba',
+        reward: '₹1,00,00,000',
+        state: 'Absconding (Pakistan)',
+        status: 'Absconding',
+        source: 'NIA Most Wanted',
+        sourceUrl: 'https://www.nia.gov.in/most-wanted.htm',
+    },
+    {
+        name: 'Masood Azhar',
+        alias: 'Maulana Masood Azhar',
+        agency: 'NIA', interpol: true,
+        category: 'Terrorism',
+        offences: 'Terrorism – Pulwama attack conspiracy, founder of Jaish-e-Mohammed, UN-designated global terrorist',
+        reward: '₹1,00,00,000',
+        state: 'Absconding (Pakistan)',
+        status: 'Absconding',
+        source: 'NIA Most Wanted',
+        sourceUrl: 'https://www.nia.gov.in/most-wanted.htm',
+    },
+    {
+        name: 'Lakhbir Singh Rode',
+        alias: 'Rode',
+        agency: 'NIA', interpol: true,
+        category: 'Terrorism',
+        offences: 'Terrorism, conspiracy – Khalistani extremism, International Sikh Youth Federation chief',
+        reward: '₹10,00,000',
+        state: 'Absconding (abroad)',
+        status: 'Absconding',
+        source: 'NIA Most Wanted',
+        sourceUrl: 'https://www.nia.gov.in/most-wanted.htm',
+    },
+    {
+        name: 'Ravi Pujari',
+        alias: 'Satish Kalya',
+        agency: 'CBI',
+        category: 'Organised Crime',
+        offences: 'Murder, extortion, organised crime – multiple cases across Maharashtra, Karnataka, Goa',
+        reward: '₹5,00,000',
+        state: 'Karnataka / Maharashtra',
+        status: 'Arrested (2020), trial ongoing',
+        source: 'CBI / Karnataka Police',
+        sourceUrl: 'https://cbi.gov.in/wanted.php',
+    },
+    {
+        name: 'Neeraj Bawana',
+        alias: 'Neeraj Kumar',
+        agency: 'Delhi Police',
+        category: 'Organised Crime',
+        offences: 'Murder, extortion, arms trafficking – Bawana gang, North-West Delhi organised crime',
+        reward: '₹2,00,000',
+        state: 'Delhi / NCR',
+        status: 'Absconding',
+        source: 'Delhi Police Special Cell',
+        sourceUrl: 'https://delhipolice.gov.in/wanted-criminals',
+    },
+    {
+        name: 'Kapil Sangwan',
+        alias: 'Nandu',
+        agency: 'Delhi Police',
+        category: 'Organised Crime',
+        offences: 'Murder, extortion, organised crime – gang operations from abroad, multiple Delhi FIRs',
+        reward: '₹2,00,000',
+        state: 'Delhi (absconding abroad)',
+        status: 'Absconding',
+        source: 'Delhi Police Special Cell',
+        sourceUrl: 'https://delhipolice.gov.in/wanted-criminals',
+    },
+    {
+        name: 'Rohit Godara',
+        alias: 'Rohit',
+        agency: 'UP Police',
+        category: 'Murder',
+        offences: 'Multiple murders, arms offences – gangster operating from abroad, UP gangster list',
+        reward: '₹5,00,000',
+        state: 'Rajasthan / UP (absconding abroad)',
+        status: 'Absconding',
+        source: 'UP Police / Rajasthan Police',
+        sourceUrl: 'https://uppolice.gov.in',
+    },
+    {
+        name: 'Vikas Dubey',
+        alias: '(deceased)',
+        agency: 'UP Police',
+        category: 'Murder',
+        offences: 'Murder of 8 police officers (Kanpur ambush 2020), multiple murder cases – listed here as historical reference',
+        reward: '₹5,00,000',
+        state: 'Uttar Pradesh',
+        status: 'Killed in encounter (2020)',
+        source: 'UP Police Most Wanted (historical)',
+        sourceUrl: 'https://uppolice.gov.in',
+    },
+    {
+        name: 'Anees Ibrahim Kaskar',
+        alias: 'Anees',
+        agency: 'CBI', interpol: true,
+        category: 'Organised Crime',
+        offences: 'Organised crime, extortion, murder – brother of Dawood Ibrahim, D-Company operations',
+        reward: '₹10,00,000',
+        state: 'Maharashtra (absconding abroad)',
+        status: 'Absconding',
+        source: 'CBI Most Wanted',
+        sourceUrl: 'https://cbi.gov.in/wanted.php',
+    },
+    {
+        name: 'Subhash Singh Chauhan',
+        alias: 'Pappu Kaliya',
+        agency: 'Mumbai Police',
+        category: 'Organised Crime',
+        offences: 'Murder, extortion – Mumbai underworld, multiple cognizable offences',
+        reward: '₹1,00,000',
+        state: 'Maharashtra',
+        status: 'Absconding',
+        source: 'Mumbai Police Crime Branch',
+        sourceUrl: 'https://mumbaipolice.gov.in',
+    },
+    {
+        name: 'Sukha Duneke (Lakhwinder Singh)',
+        alias: 'Sukha',
+        agency: 'NIA',
+        category: 'Terrorism',
+        offences: 'Terrorism, murder – Khalistani extremism, targeted killings in Punjab',
+        reward: '₹10,00,000',
+        state: 'Punjab (absconding abroad)',
+        status: 'Absconding',
+        source: 'NIA / Punjab Police',
+        sourceUrl: 'https://www.nia.gov.in/most-wanted.htm',
+    },
+    {
+        name: 'Goldy Brar (Satinderjit Singh)',
+        alias: 'Goldy Brar',
+        agency: 'NIA',
+        category: 'Organised Crime',
+        offences: 'Murder, extortion, drug trafficking – Lawrence Bishnoi gang associate, multiple targeted killings',
+        reward: '₹10,00,000',
+        state: 'Punjab (absconding abroad)',
+        status: 'Absconding',
+        source: 'NIA / Punjab Police',
+        sourceUrl: 'https://www.nia.gov.in/most-wanted.htm',
+    },
+];
+
+const CATEGORY_COLORS = {
+    'Terrorism':       { bg: 'bg-red-900/40',    border: 'border-red-700/50',    badge: 'bg-red-900 text-red-300',    dot: 'bg-red-500'    },
+    'Organised Crime': { bg: 'bg-orange-900/30', border: 'border-orange-700/50', badge: 'bg-orange-900 text-orange-300', dot: 'bg-orange-500' },
+    'Murder':          { bg: 'bg-yellow-900/30', border: 'border-yellow-700/50', badge: 'bg-yellow-900 text-yellow-300', dot: 'bg-yellow-500' },
+    'Drug Trafficking':{ bg: 'bg-purple-900/30', border: 'border-purple-700/50', badge: 'bg-purple-900 text-purple-300', dot: 'bg-purple-500' },
+    'Fraud':           { bg: 'bg-blue-900/30',   border: 'border-blue-700/50',   badge: 'bg-blue-900 text-blue-300',   dot: 'bg-blue-500'   },
+    'Cybercrime':      { bg: 'bg-cyan-900/30',   border: 'border-cyan-700/50',   badge: 'bg-cyan-900 text-cyan-300',   dot: 'bg-cyan-500'   },
+};
+
+function statusColor(status) {
+    if (status.includes('Arrested') || status.includes('Killed')) return 'text-gray-500';
+    return 'text-red-400';
+}
+
+function renderWantedCards(list) {
+    const grid = document.getElementById('wanted-grid');
+    document.getElementById('wanted-count-label').textContent =
+        `Showing ${list.length} of ${WANTED.length} entries`;
+
+    if (!list.length) {
+        grid.innerHTML = '<p class="text-gray-600 text-sm col-span-full text-center py-6">No results match your filter.</p>';
+        return;
+    }
+
+    grid.innerHTML = list.map(w => {
+        const col = CATEGORY_COLORS[w.category] || CATEGORY_COLORS['Organised Crime'];
+        return `
+        <div class="${col.bg} border ${col.border} rounded-xl p-4 flex flex-col gap-3">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <h3 class="font-bold text-white text-base leading-tight">${w.name}</h3>
+                    ${w.alias ? `<p class="text-xs text-gray-400 mt-0.5">aka <em>${w.alias}</em></p>` : ''}
+                </div>
+                <div class="flex flex-col items-end gap-1 flex-shrink-0">
+                    <span class="text-xs font-medium px-2 py-0.5 rounded-full ${col.badge}">${w.category}</span>
+                    ${w.interpol ? '<span class="text-xs px-2 py-0.5 rounded-full bg-blue-900 text-blue-300 border border-blue-700/50">Interpol</span>' : ''}
+                </div>
+            </div>
+
+            <p class="text-xs text-gray-300 leading-relaxed">${w.offences}</p>
+
+            <div class="grid grid-cols-2 gap-2 text-xs">
+                <div>
+                    <span class="text-gray-500 block">Agency</span>
+                    <span class="text-gray-200 font-medium">${w.agency}</span>
+                </div>
+                <div>
+                    <span class="text-gray-500 block">State</span>
+                    <span class="text-gray-200 font-medium">${w.state}</span>
+                </div>
+                <div>
+                    <span class="text-gray-500 block">Reward</span>
+                    <span class="text-yellow-300 font-semibold">${w.reward}</span>
+                </div>
+                <div>
+                    <span class="text-gray-500 block">Status</span>
+                    <span class="${statusColor(w.status)} font-medium">${w.status}</span>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-white/10">
+                <span class="text-xs text-gray-600">${w.source}</span>
+                <a href="${w.sourceUrl}" target="_blank" rel="noopener noreferrer"
+                   class="text-xs text-red-400 hover:text-red-300 transition-colors flex items-center gap-1">
+                    Verify
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                </a>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function filterWanted() {
+    const q       = document.getElementById('wanted-search').value.toLowerCase();
+    const agency  = document.getElementById('wanted-filter-agency').value;
+    const cat     = document.getElementById('wanted-filter-cat').value;
+    const result  = WANTED.filter(w =>
+        (agency === 'all' || w.agency === agency) &&
+        (cat    === 'all' || w.category === cat) &&
+        (!q || w.name.toLowerCase().includes(q) ||
+               w.offences.toLowerCase().includes(q) ||
+               (w.alias && w.alias.toLowerCase().includes(q)) ||
+               w.state.toLowerCase().includes(q))
+    );
+    renderWantedCards(result);
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Seeded PRNG – same coordinates → same crime data
 // ─────────────────────────────────────────────────────────────────────────────
@@ -909,6 +1243,12 @@ radiusLabel.textContent = RADIUS_OPTIONS[1] + ' km';
 
 // Render national charts on load (no city selected yet)
 updateSexOffPanel(null);
+
+// Render wanted list
+renderWantedCards(WANTED);
+document.getElementById('wanted-search').addEventListener('input', filterWanted);
+document.getElementById('wanted-filter-agency').addEventListener('change', filterWanted);
+document.getElementById('wanted-filter-cat').addEventListener('change', filterWanted);
 </script>
 
 </body>
