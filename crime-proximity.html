@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CrimeWatch India – Crime Proximity App</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        #map { height: 420px; border-radius: 12px; z-index: 0; }
+        .chart-wrap { position: relative; height: 250px; }
+        .pulse-dot {
+            width: 12px; height: 12px; border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%   { box-shadow: 0 0 0 0 rgba(239,68,68,0.7); }
+            70%  { box-shadow: 0 0 0 10px rgba(239,68,68,0); }
+            100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
+        }
+        .crime-row:hover { background: #fef9ec; }
+        .leaflet-popup-content-wrapper { border-radius: 10px !important; }
+        .skeleton { background: linear-gradient(90deg,#f0f0f0 25%,#e0e0e0 50%,#f0f0f0 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: 6px; }
+        @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+    </style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-gray-900 border-b border-gray-800 px-4 py-4">
+        <div class="max-w-6xl mx-auto flex items-center justify-between flex-wrap gap-2">
+            <div class="flex items-center gap-3">
+                <div class="bg-red-600 rounded-lg p-2">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-white tracking-tight">CrimeWatch India</h1>
+                    <p class="text-xs text-gray-400">Crime Proximity Awareness Tool</p>
+                </div>
+            </div>
+            <a href="Index.html" class="text-sm text-gray-400 hover:text-white transition-colors flex items-center gap-1">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                Back to Portfolio
+            </a>
+        </div>
+    </header>
+
+    <!-- Disclaimer banner -->
+    <div class="bg-amber-900/40 border-b border-amber-700/50 px-4 py-2 text-center text-amber-300 text-xs">
+        <strong>Disclaimer:</strong> This tool displays reported crime incident statistics based on simulated NCRB-style data for awareness purposes only. Not for law enforcement use. Data does not identify individuals.
+    </div>
+
+    <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+        <!-- Location Controls -->
+        <div class="bg-gray-900 rounded-xl border border-gray-800 p-5">
+            <h2 class="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">Your Location</h2>
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button id="btn-gps" class="flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white font-semibold px-5 py-3 rounded-lg transition-colors flex-1">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    Use My GPS Location
+                </button>
+                <div class="flex gap-2 flex-1">
+                    <input id="city-input" type="text" placeholder="Or type a city (e.g. Mumbai, Delhi…)"
+                           class="flex-1 bg-gray-800 border border-gray-700 text-white rounded-lg px-4 py-3 text-sm placeholder-gray-500 focus:outline-none focus:border-red-500 transition-colors">
+                    <button id="btn-search" class="bg-gray-700 hover:bg-gray-600 text-white px-5 py-3 rounded-lg transition-colors text-sm font-medium">Search</button>
+                </div>
+            </div>
+            <div id="location-status" class="mt-3 text-sm text-gray-500 hidden"></div>
+        </div>
+
+        <!-- Radius selector + summary cards -->
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
+            <!-- Radius Selector -->
+            <div class="bg-gray-900 rounded-xl border border-gray-800 p-5 flex flex-col justify-between">
+                <h2 class="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-3">Search Radius</h2>
+                <div class="space-y-2">
+                    <label class="text-xs text-gray-400">Radius: <span id="radius-label" class="text-white font-semibold">1 km</span></label>
+                    <input id="radius-slider" type="range" min="0" max="3" value="1" step="1"
+                           class="w-full accent-red-500 cursor-pointer">
+                    <div class="flex justify-between text-xs text-gray-500">
+                        <span>500m</span><span>1km</span><span>2km</span><span>5km</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Summary Card: Total Incidents -->
+            <div class="bg-gray-900 rounded-xl border border-gray-800 p-5">
+                <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Incidents Nearby</p>
+                <div id="card-total" class="text-4xl font-bold text-red-400">—</div>
+                <p class="text-xs text-gray-500 mt-1">in selected radius</p>
+            </div>
+
+            <!-- Safety Score -->
+            <div class="bg-gray-900 rounded-xl border border-gray-800 p-5">
+                <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Safety Score</p>
+                <div id="card-score" class="text-4xl font-bold text-green-400">—</div>
+                <p id="card-score-label" class="text-xs text-gray-500 mt-1">—</p>
+            </div>
+
+            <!-- Most Common Crime -->
+            <div class="bg-gray-900 rounded-xl border border-gray-800 p-5">
+                <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Most Reported</p>
+                <div id="card-top-crime" class="text-xl font-bold text-orange-400 leading-tight mt-1">—</div>
+                <p id="card-top-pct" class="text-xs text-gray-500 mt-1">—</p>
+            </div>
+        </div>
+
+        <!-- Map + Chart Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+            <!-- Map (3/5 width) -->
+            <div class="lg:col-span-3 bg-gray-900 rounded-xl border border-gray-800 p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-semibold text-gray-300 uppercase tracking-wider">Incident Map</h2>
+                    <div id="map-live-dot" class="flex items-center gap-2 text-xs text-gray-500 hidden">
+                        <span class="pulse-dot bg-red-500 inline-block"></span>
+                        <span class="text-red-400">Live incidents</span>
+                    </div>
+                </div>
+                <div id="map-placeholder" class="h-96 flex items-center justify-center bg-gray-800 rounded-lg text-gray-500 text-sm">
+                    <div class="text-center">
+                        <svg class="w-10 h-10 mx-auto mb-2 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+                        </svg>
+                        <p>Enter a location above to load the map</p>
+                    </div>
+                </div>
+                <div id="map" class="hidden"></div>
+            </div>
+
+            <!-- Doughnut Chart (2/5 width) -->
+            <div class="lg:col-span-2 bg-gray-900 rounded-xl border border-gray-800 p-4">
+                <h2 class="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-3">Crime Breakdown</h2>
+                <div id="chart-placeholder" class="h-64 flex items-center justify-center text-gray-600 text-sm">
+                    <p>Awaiting location…</p>
+                </div>
+                <div class="chart-wrap hidden" id="chart-wrap">
+                    <canvas id="crimeChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Incident Table -->
+        <div class="bg-gray-900 rounded-xl border border-gray-800 p-5">
+            <h2 class="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">Recent Reported Incidents</h2>
+            <div id="table-placeholder" class="text-gray-600 text-sm text-center py-8">
+                Enter a location to see incident details.
+            </div>
+            <div id="incident-table" class="hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="text-gray-400 text-xs uppercase tracking-wider border-b border-gray-800">
+                                <th class="text-left pb-3 pr-4">Type</th>
+                                <th class="text-left pb-3 pr-4">IPC Section</th>
+                                <th class="text-left pb-3 pr-4">Area</th>
+                                <th class="text-left pb-3 pr-4">Distance</th>
+                                <th class="text-left pb-3">Reported</th>
+                            </tr>
+                        </thead>
+                        <tbody id="incident-tbody" class="divide-y divide-gray-800/60"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- NCRB Stats Panel -->
+        <div class="bg-gray-900 rounded-xl border border-gray-800 p-5">
+            <div class="flex items-start justify-between flex-wrap gap-2 mb-4">
+                <div>
+                    <h2 class="text-sm font-semibold text-gray-300 uppercase tracking-wider">City-Level NCRB Statistics</h2>
+                    <p id="ncrb-city-label" class="text-xs text-gray-500 mt-1">Based on National Crime Records Bureau 2022 report</p>
+                </div>
+                <span class="text-xs bg-gray-800 text-gray-400 px-2 py-1 rounded-full">IPC Cognizable Crimes</span>
+            </div>
+            <div id="ncrb-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                <!-- Filled by JS -->
+            </div>
+        </div>
+
+        <!-- Sexual Offences Statistics Panel -->
+        <div class="bg-gray-900 rounded-xl border border-pink-900/40 p-5">
+            <div class="flex items-start justify-between flex-wrap gap-2 mb-4">
+                <div>
+                    <h2 class="text-sm font-semibold text-pink-300 uppercase tracking-wider flex items-center gap-2">
+                        <span>Crimes Against Women – NCRB Data</span>
+                    </h2>
+                    <p id="sexoff-city-label" class="text-xs text-gray-500 mt-1">City-level figures from NCRB Annual Report 2022</p>
+                </div>
+                <span class="text-xs bg-pink-900/40 text-pink-300 px-2 py-1 rounded-full border border-pink-800/50">Aggregate statistics only</span>
+            </div>
+
+            <!-- IPC breakdown cards -->
+            <div id="sexoff-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-5">
+                <!-- Filled by JS -->
+            </div>
+
+            <!-- Bar chart for crimes against women trend -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
+                <div>
+                    <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Top 10 Cities – Crimes Against Women (2022)</h3>
+                    <div style="position:relative;height:260px;">
+                        <canvas id="cawChart"></canvas>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">National Offence Breakdown (IPC)</h3>
+                    <div style="position:relative;height:260px;">
+                        <canvas id="cawBreakdownChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NSOR info box -->
+            <div class="bg-amber-950/40 border border-amber-700/40 rounded-xl p-5">
+                <div class="flex items-start gap-3">
+                    <div class="bg-amber-600 rounded-lg p-2 flex-shrink-0 mt-0.5">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-amber-300 mb-1">National Sex Offenders Registry (NSOR) – India</h3>
+                        <p class="text-sm text-gray-300 mb-3">
+                            India maintains a <strong class="text-white">National Sex Offenders Registry</strong> operated by the National Crime Records Bureau (NCRB), established on the direction of the Supreme Court of India. It contains profiles of convicted sex offenders including photograph, fingerprints, DNA profile, and address.
+                        </p>
+                        <div class="bg-amber-900/30 border border-amber-700/30 rounded-lg p-3 mb-3 text-sm text-amber-200">
+                            <strong>⚠ The NSOR is restricted to law enforcement agencies only.</strong> It is not a public-facing database. This is a deliberate legal safeguard to prevent vigilante violence and protect due process rights.
+                        </div>
+                        <h4 class="text-sm font-semibold text-gray-300 mb-2">What you CAN do:</h4>
+                        <ul class="text-sm text-gray-400 space-y-1.5 list-none">
+                            <li class="flex items-start gap-2"><span class="text-green-400 mt-0.5">✓</span> Contact your <strong class="text-white">local police station</strong> to report a concern about a specific individual</li>
+                            <li class="flex items-start gap-2"><span class="text-green-400 mt-0.5">✓</span> File a complaint with <strong class="text-white">NCRB</strong> at ncrb.gov.in for data-related queries</li>
+                            <li class="flex items-start gap-2"><span class="text-green-400 mt-0.5">✓</span> Use the <strong class="text-white">POCSO e-Box</strong> to report child sexual abuse</li>
+                            <li class="flex items-start gap-2"><span class="text-green-400 mt-0.5">✓</span> Report cybercrimes at <strong class="text-white">cybercrime.gov.in</strong></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Helplines grid -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+                <div class="bg-red-900/30 border border-red-800/40 rounded-lg p-3 text-center">
+                    <div class="text-2xl font-bold text-red-300">112</div>
+                    <div class="text-xs text-gray-400 mt-1">Emergency (All)</div>
+                </div>
+                <div class="bg-pink-900/30 border border-pink-800/40 rounded-lg p-3 text-center">
+                    <div class="text-2xl font-bold text-pink-300">181</div>
+                    <div class="text-xs text-gray-400 mt-1">Women's Helpline</div>
+                </div>
+                <div class="bg-purple-900/30 border border-purple-800/40 rounded-lg p-3 text-center">
+                    <div class="text-2xl font-bold text-purple-300">1098</div>
+                    <div class="text-xs text-gray-400 mt-1">Childline (POCSO)</div>
+                </div>
+                <div class="bg-blue-900/30 border border-blue-800/40 rounded-lg p-3 text-center">
+                    <div class="text-2xl font-bold text-blue-300">1930</div>
+                    <div class="text-xs text-gray-400 mt-1">Cyber Crime</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Wanted Criminals Panel -->
+        <div class="bg-gray-900 rounded-xl border border-red-900/40 p-5">
+            <div class="flex items-start justify-between flex-wrap gap-2 mb-1">
+                <div>
+                    <h2 class="text-sm font-semibold text-red-300 uppercase tracking-wider flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        Wanted Criminals – Officially Published
+                    </h2>
+                    <p class="text-xs text-gray-500 mt-1">Source: CBI, NIA & State Police official public notices. All entries are government-published.</p>
+                </div>
+                <span class="text-xs bg-red-900/40 text-red-300 px-2 py-1 rounded-full border border-red-800/50">Official sources only</span>
+            </div>
+
+            <!-- Filter bar -->
+            <div class="flex flex-col sm:flex-row gap-3 mt-4 mb-4">
+                <input id="wanted-search" type="text" placeholder="Search by name, offence or state…"
+                       class="flex-1 bg-gray-800 border border-gray-700 text-white rounded-lg px-4 py-2 text-sm placeholder-gray-500 focus:outline-none focus:border-red-500 transition-colors">
+                <select id="wanted-filter-agency" class="bg-gray-800 border border-gray-700 text-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500">
+                    <option value="all">All Agencies</option>
+                    <option value="CBI">CBI</option>
+                    <option value="NIA">NIA</option>
+                    <option value="Delhi Police">Delhi Police</option>
+                    <option value="Mumbai Police">Mumbai Police</option>
+                    <option value="UP Police">UP Police</option>
+                    <option value="Interpol">Interpol (Red Notice)</option>
+                </select>
+                <select id="wanted-filter-cat" class="bg-gray-800 border border-gray-700 text-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500">
+                    <option value="all">All Categories</option>
+                    <option value="Terrorism">Terrorism</option>
+                    <option value="Organised Crime">Organised Crime</option>
+                    <option value="Murder">Murder</option>
+                    <option value="Drug Trafficking">Drug Trafficking</option>
+                    <option value="Fraud">Fraud / Financial</option>
+                    <option value="Cybercrime">Cybercrime</option>
+                </select>
+            </div>
+
+            <!-- Count badge -->
+            <p id="wanted-count-label" class="text-xs text-gray-500 mb-3"></p>
+
+            <!-- Cards grid -->
+            <div id="wanted-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+            <!-- Official links -->
+            <div class="mt-5 border-t border-gray-800 pt-4">
+                <p class="text-xs text-gray-400 mb-3 font-semibold uppercase tracking-wider">Verify or report directly with official agencies:</p>
+                <div class="flex flex-wrap gap-2">
+                    <a href="https://cbi.gov.in/wanted.php" target="_blank" rel="noopener noreferrer"
+                       class="text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white px-3 py-1.5 rounded-lg border border-gray-700 transition-colors">
+                       CBI Wanted List →
+                    </a>
+                    <a href="https://www.nia.gov.in/most-wanted.htm" target="_blank" rel="noopener noreferrer"
+                       class="text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white px-3 py-1.5 rounded-lg border border-gray-700 transition-colors">
+                       NIA Most Wanted →
+                    </a>
+                    <a href="https://delhipolice.gov.in/wanted-criminals" target="_blank" rel="noopener noreferrer"
+                       class="text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white px-3 py-1.5 rounded-lg border border-gray-700 transition-colors">
+                       Delhi Police Wanted →
+                    </a>
+                    <a href="https://mumbaipolice.gov.in" target="_blank" rel="noopener noreferrer"
+                       class="text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white px-3 py-1.5 rounded-lg border border-gray-700 transition-colors">
+                       Mumbai Police →
+                    </a>
+                    <a href="https://www.interpol.int/en/How-we-work/Notices/Red-Notices" target="_blank" rel="noopener noreferrer"
+                       class="text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white px-3 py-1.5 rounded-lg border border-gray-700 transition-colors">
+                       Interpol Red Notices →
+                    </a>
+                </div>
+                <p class="text-xs text-gray-600 mt-3">If you have information about any listed individual, call <strong class="text-white">CBI: 011-24368800</strong> or <strong class="text-white">NIA: 011-24368800</strong> or dial <strong class="text-white">100</strong> (Police).</p>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="border-t border-gray-800 py-6 mt-6">
+        <div class="max-w-6xl mx-auto px-4 text-center text-xs text-gray-600">
+            <p>Data is simulated for demonstration purposes based on NCRB crime category patterns. Not for emergency or law enforcement use.</p>
+            <p class="mt-1">For real emergencies, call <strong class="text-white">112</strong> (India Emergency) | Women's Helpline: <strong class="text-white">181</strong> | Police: <strong class="text-white">100</strong></p>
+            <p class="mt-2"><a href="Index.html" class="text-red-500 hover:text-red-400">← Back to Arjun Nair's Portfolio</a></p>
+        </div>
+    </footer>
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// Wanted criminals – officially published by Indian government agencies
+// All entries sourced from CBI, NIA, or State Police public notices
+// ─────────────────────────────────────────────────────────────────────────────
+const WANTED = [
+    {
+        name: 'Dawood Ibrahim Kaskar',
+        alias: 'D-Company, Mamu',
+        agency: 'CBI', interpol: true,
+        category: 'Organised Crime',
+        offences: 'Organised crime, terrorism, serial blasts (1993 Mumbai bombings), extortion, drug trafficking',
+        reward: '₹25,00,000',
+        state: 'Maharashtra (absconding abroad)',
+        status: 'Absconding',
+        source: 'CBI Most Wanted',
+        sourceUrl: 'https://cbi.gov.in/wanted.php',
+    },
+    {
+        name: 'Chhota Shakeel (Shakeel Babu Ibrahim Shaikh)',
+        alias: 'Chhota Shakeel',
+        agency: 'CBI', interpol: true,
+        category: 'Organised Crime',
+        offences: 'Organised crime, murder, extortion, drug trafficking – D-Company operative',
+        reward: '₹10,00,000',
+        state: 'Maharashtra (absconding abroad)',
+        status: 'Absconding',
+        source: 'CBI Most Wanted',
+        sourceUrl: 'https://cbi.gov.in/wanted.php',
+    },
+    {
+        name: 'Hafiz Muhammad Saeed',
+        alias: 'Hafiz Saeed',
+        agency: 'NIA', interpol: true,
+        category: 'Terrorism',
+        offences: 'Terrorism, conspiracy – 2008 Mumbai attacks (26/11), founder of Lashkar-e-Taiba',
+        reward: '₹1,00,00,000',
+        state: 'Absconding (Pakistan)',
+        status: 'Absconding',
+        source: 'NIA Most Wanted',
+        sourceUrl: 'https://www.nia.gov.in/most-wanted.htm',
+    },
+    {
+        name: 'Masood Azhar',
+        alias: 'Maulana Masood Azhar',
+        agency: 'NIA', interpol: true,
+        category: 'Terrorism',
+        offences: 'Terrorism – Pulwama attack conspiracy, founder of Jaish-e-Mohammed, UN-designated global terrorist',
+        reward: '₹1,00,00,000',
+        state: 'Absconding (Pakistan)',
+        status: 'Absconding',
+        source: 'NIA Most Wanted',
+        sourceUrl: 'https://www.nia.gov.in/most-wanted.htm',
+    },
+    {
+        name: 'Lakhbir Singh Rode',
+        alias: 'Rode',
+        agency: 'NIA', interpol: true,
+        category: 'Terrorism',
+        offences: 'Terrorism, conspiracy – Khalistani extremism, International Sikh Youth Federation chief',
+        reward: '₹10,00,000',
+        state: 'Absconding (abroad)',
+        status: 'Absconding',
+        source: 'NIA Most Wanted',
+        sourceUrl: 'https://www.nia.gov.in/most-wanted.htm',
+    },
+    {
+        name: 'Ravi Pujari',
+        alias: 'Satish Kalya',
+        agency: 'CBI',
+        category: 'Organised Crime',
+        offences: 'Murder, extortion, organised crime – multiple cases across Maharashtra, Karnataka, Goa',
+        reward: '₹5,00,000',
+        state: 'Karnataka / Maharashtra',
+        status: 'Arrested (2020), trial ongoing',
+        source: 'CBI / Karnataka Police',
+        sourceUrl: 'https://cbi.gov.in/wanted.php',
+    },
+    {
+        name: 'Neeraj Bawana',
+        alias: 'Neeraj Kumar',
+        agency: 'Delhi Police',
+        category: 'Organised Crime',
+        offences: 'Murder, extortion, arms trafficking – Bawana gang, North-West Delhi organised crime',
+        reward: '₹2,00,000',
+        state: 'Delhi / NCR',
+        status: 'Absconding',
+        source: 'Delhi Police Special Cell',
+        sourceUrl: 'https://delhipolice.gov.in/wanted-criminals',
+    },
+    {
+        name: 'Kapil Sangwan',
+        alias: 'Nandu',
+        agency: 'Delhi Police',
+        category: 'Organised Crime',
+        offences: 'Murder, extortion, organised crime – gang operations from abroad, multiple Delhi FIRs',
+        reward: '₹2,00,000',
+        state: 'Delhi (absconding abroad)',
+        status: 'Absconding',
+        source: 'Delhi Police Special Cell',
+        sourceUrl: 'https://delhipolice.gov.in/wanted-criminals',
+    },
+    {
+        name: 'Rohit Godara',
+        alias: 'Rohit',
+        agency: 'UP Police',
+        category: 'Murder',
+        offences: 'Multiple murders, arms offences – gangster operating from abroad, UP gangster list',
+        reward: '₹5,00,000',
+        state: 'Rajasthan / UP (absconding abroad)',
+        status: 'Absconding',
+        source: 'UP Police / Rajasthan Police',
+        sourceUrl: 'https://uppolice.gov.in',
+    },
+    {
+        name: 'Vikas Dubey',
+        alias: '(deceased)',
+        agency: 'UP Police',
+        category: 'Murder',
+        offences: 'Murder of 8 police officers (Kanpur ambush 2020), multiple murder cases – listed here as historical reference',
+        reward: '₹5,00,000',
+        state: 'Uttar Pradesh',
+        status: 'Killed in encounter (2020)',
+        source: 'UP Police Most Wanted (historical)',
+        sourceUrl: 'https://uppolice.gov.in',
+    },
+    {
+        name: 'Anees Ibrahim Kaskar',
+        alias: 'Anees',
+        agency: 'CBI', interpol: true,
+        category: 'Organised Crime',
+        offences: 'Organised crime, extortion, murder – brother of Dawood Ibrahim, D-Company operations',
+        reward: '₹10,00,000',
+        state: 'Maharashtra (absconding abroad)',
+        status: 'Absconding',
+        source: 'CBI Most Wanted',
+        sourceUrl: 'https://cbi.gov.in/wanted.php',
+    },
+    {
+        name: 'Subhash Singh Chauhan',
+        alias: 'Pappu Kaliya',
+        agency: 'Mumbai Police',
+        category: 'Organised Crime',
+        offences: 'Murder, extortion – Mumbai underworld, multiple cognizable offences',
+        reward: '₹1,00,000',
+        state: 'Maharashtra',
+        status: 'Absconding',
+        source: 'Mumbai Police Crime Branch',
+        sourceUrl: 'https://mumbaipolice.gov.in',
+    },
+    {
+        name: 'Sukha Duneke (Lakhwinder Singh)',
+        alias: 'Sukha',
+        agency: 'NIA',
+        category: 'Terrorism',
+        offences: 'Terrorism, murder – Khalistani extremism, targeted killings in Punjab',
+        reward: '₹10,00,000',
+        state: 'Punjab (absconding abroad)',
+        status: 'Absconding',
+        source: 'NIA / Punjab Police',
+        sourceUrl: 'https://www.nia.gov.in/most-wanted.htm',
+    },
+    {
+        name: 'Goldy Brar (Satinderjit Singh)',
+        alias: 'Goldy Brar',
+        agency: 'NIA',
+        category: 'Organised Crime',
+        offences: 'Murder, extortion, drug trafficking – Lawrence Bishnoi gang associate, multiple targeted killings',
+        reward: '₹10,00,000',
+        state: 'Punjab (absconding abroad)',
+        status: 'Absconding',
+        source: 'NIA / Punjab Police',
+        sourceUrl: 'https://www.nia.gov.in/most-wanted.htm',
+    },
+];
+
+const CATEGORY_COLORS = {
+    'Terrorism':       { bg: 'bg-red-900/40',    border: 'border-red-700/50',    badge: 'bg-red-900 text-red-300',    dot: 'bg-red-500'    },
+    'Organised Crime': { bg: 'bg-orange-900/30', border: 'border-orange-700/50', badge: 'bg-orange-900 text-orange-300', dot: 'bg-orange-500' },
+    'Murder':          { bg: 'bg-yellow-900/30', border: 'border-yellow-700/50', badge: 'bg-yellow-900 text-yellow-300', dot: 'bg-yellow-500' },
+    'Drug Trafficking':{ bg: 'bg-purple-900/30', border: 'border-purple-700/50', badge: 'bg-purple-900 text-purple-300', dot: 'bg-purple-500' },
+    'Fraud':           { bg: 'bg-blue-900/30',   border: 'border-blue-700/50',   badge: 'bg-blue-900 text-blue-300',   dot: 'bg-blue-500'   },
+    'Cybercrime':      { bg: 'bg-cyan-900/30',   border: 'border-cyan-700/50',   badge: 'bg-cyan-900 text-cyan-300',   dot: 'bg-cyan-500'   },
+};
+
+function statusColor(status) {
+    if (status.includes('Arrested') || status.includes('Killed')) return 'text-gray-500';
+    return 'text-red-400';
+}
+
+function renderWantedCards(list) {
+    const grid = document.getElementById('wanted-grid');
+    document.getElementById('wanted-count-label').textContent =
+        `Showing ${list.length} of ${WANTED.length} entries`;
+
+    if (!list.length) {
+        grid.innerHTML = '<p class="text-gray-600 text-sm col-span-full text-center py-6">No results match your filter.</p>';
+        return;
+    }
+
+    grid.innerHTML = list.map(w => {
+        const col = CATEGORY_COLORS[w.category] || CATEGORY_COLORS['Organised Crime'];
+        return `
+        <div class="${col.bg} border ${col.border} rounded-xl p-4 flex flex-col gap-3">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <h3 class="font-bold text-white text-base leading-tight">${w.name}</h3>
+                    ${w.alias ? `<p class="text-xs text-gray-400 mt-0.5">aka <em>${w.alias}</em></p>` : ''}
+                </div>
+                <div class="flex flex-col items-end gap-1 flex-shrink-0">
+                    <span class="text-xs font-medium px-2 py-0.5 rounded-full ${col.badge}">${w.category}</span>
+                    ${w.interpol ? '<span class="text-xs px-2 py-0.5 rounded-full bg-blue-900 text-blue-300 border border-blue-700/50">Interpol</span>' : ''}
+                </div>
+            </div>
+
+            <p class="text-xs text-gray-300 leading-relaxed">${w.offences}</p>
+
+            <div class="grid grid-cols-2 gap-2 text-xs">
+                <div>
+                    <span class="text-gray-500 block">Agency</span>
+                    <span class="text-gray-200 font-medium">${w.agency}</span>
+                </div>
+                <div>
+                    <span class="text-gray-500 block">State</span>
+                    <span class="text-gray-200 font-medium">${w.state}</span>
+                </div>
+                <div>
+                    <span class="text-gray-500 block">Reward</span>
+                    <span class="text-yellow-300 font-semibold">${w.reward}</span>
+                </div>
+                <div>
+                    <span class="text-gray-500 block">Status</span>
+                    <span class="${statusColor(w.status)} font-medium">${w.status}</span>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-white/10">
+                <span class="text-xs text-gray-600">${w.source}</span>
+                <a href="${w.sourceUrl}" target="_blank" rel="noopener noreferrer"
+                   class="text-xs text-red-400 hover:text-red-300 transition-colors flex items-center gap-1">
+                    Verify
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                </a>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function filterWanted() {
+    const q       = document.getElementById('wanted-search').value.toLowerCase();
+    const agency  = document.getElementById('wanted-filter-agency').value;
+    const cat     = document.getElementById('wanted-filter-cat').value;
+    const result  = WANTED.filter(w =>
+        (agency === 'all' || w.agency === agency) &&
+        (cat    === 'all' || w.category === cat) &&
+        (!q || w.name.toLowerCase().includes(q) ||
+               w.offences.toLowerCase().includes(q) ||
+               (w.alias && w.alias.toLowerCase().includes(q)) ||
+               w.state.toLowerCase().includes(q))
+    );
+    renderWantedCards(result);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Seeded PRNG – same coordinates → same crime data
+// ─────────────────────────────────────────────────────────────────────────────
+function mulberry32(seed) {
+    return function() {
+        seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+        let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+}
+
+function coordSeed(lat, lng) {
+    const s = Math.round(lat * 1000) * 1000000 + Math.round(lng * 1000);
+    return s ^ 0xDEADBEEF;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Crime categories (NCRB IPC)
+// ─────────────────────────────────────────────────────────────────────────────
+const CRIMES = [
+    { name: 'Theft',         ipc: '379',     color: '#EF4444', weight: 30, icon: '🧳', desc: 'Theft of property' },
+    { name: 'Fraud/Cheating',ipc: '420',     color: '#F97316', weight: 22, icon: '💳', desc: 'Cheating & fraud' },
+    { name: 'Assault',       ipc: '323',     color: '#EAB308', weight: 15, icon: '⚠️',  desc: 'Hurt/assault' },
+    { name: 'Robbery',       ipc: '392',     color: '#A855F7', weight: 10, icon: '🔫', desc: 'Robbery' },
+    { name: 'Harassment',    ipc: '354',     color: '#EC4899', weight: 10, icon: '🚨', desc: 'Harassment/molestation' },
+    { name: 'Trespass',      ipc: '441',     color: '#06B6D4', weight:  7, icon: '🚪', desc: 'Criminal trespass' },
+    { name: 'Kidnapping',    ipc: '363',     color: '#84CC16', weight:  4, icon: '🔗', desc: 'Kidnapping/abduction' },
+    { name: 'Dacoity',       ipc: '395',     color: '#F43F5E', weight:  2, icon: '💣', desc: 'Dacoity (armed robbery)' },
+];
+
+const RADIUS_OPTIONS = [0.5, 1, 2, 5];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Crimes Against Women – NCRB 2022 approximate city-level data
+// Source: NCRB Crime in India 2022, Table 3A (Crimes Against Women in Cities)
+// ─────────────────────────────────────────────────────────────────────────────
+const CAW_CITIES = {
+    'delhi':      { name: 'Delhi',        total: 14158, rape: 1212, assault354: 4873, harassment354a: 1934, stalking354d: 903, cruelty498a: 3204, kidnapping: 2032 },
+    'mumbai':     { name: 'Mumbai',       total: 6714,  rape: 684,  assault354: 2102, harassment354a: 812,  stalking354d: 310, cruelty498a: 2010, kidnapping: 796  },
+    'bengaluru':  { name: 'Bengaluru',    total: 2547,  rape: 420,  assault354: 822,  harassment354a: 340,  stalking354d: 178, cruelty498a: 621,  kidnapping: 166  },
+    'bangalore':  { name: 'Bengaluru',    total: 2547,  rape: 420,  assault354: 822,  harassment354a: 340,  stalking354d: 178, cruelty498a: 621,  kidnapping: 166  },
+    'hyderabad':  { name: 'Hyderabad',    total: 2244,  rape: 283,  assault354: 710,  harassment354a: 298,  stalking354d: 142, cruelty498a: 648,  kidnapping: 163  },
+    'chennai':    { name: 'Chennai',      total: 3421,  rape: 310,  assault354: 1021, harassment354a: 487,  stalking354d: 203, cruelty498a: 1108, kidnapping: 292  },
+    'kolkata':    { name: 'Kolkata',      total: 1893,  rape: 218,  assault354: 598,  harassment354a: 230,  stalking354d: 108, cruelty498a: 582,  kidnapping: 157  },
+    'pune':       { name: 'Pune',         total: 2108,  rape: 312,  assault354: 685,  harassment354a: 280,  stalking354d: 130, cruelty498a: 520,  kidnapping: 181  },
+    'lucknow':    { name: 'Lucknow',      total: 2980,  rape: 402,  assault354: 978,  harassment354a: 390,  stalking354d: 198, cruelty498a: 730,  kidnapping: 282  },
+    'jaipur':     { name: 'Jaipur',       total: 2560,  rape: 340,  assault354: 832,  harassment354a: 320,  stalking354d: 158, cruelty498a: 652,  kidnapping: 258  },
+    'ahmedabad':  { name: 'Ahmedabad',    total: 1820,  rape: 210,  assault354: 592,  harassment354a: 245,  stalking354d: 115, cruelty498a: 512,  kidnapping: 146  },
+    'bhopal':     { name: 'Bhopal',       total: 2104,  rape: 320,  assault354: 690,  harassment354a: 280,  stalking354d: 140, cruelty498a: 510,  kidnapping: 164  },
+    'indore':     { name: 'Indore',       total: 1740,  rape: 260,  assault354: 564,  harassment354a: 234,  stalking354d: 118, cruelty498a: 420,  kidnapping: 144  },
+    'nagpur':     { name: 'Nagpur',       total: 1580,  rape: 224,  assault354: 514,  harassment354a: 210,  stalking354d: 102, cruelty498a: 390,  kidnapping: 140  },
+    'patna':      { name: 'Patna',        total: 1240,  rape: 184,  assault354: 404,  harassment354a: 168,  stalking354d: 84,  cruelty498a: 304,  kidnapping: 96   },
+};
+
+// National breakdown proportions (NCRB 2022 – crimes against women, all India)
+const CAW_NATIONAL = {
+    labels: ['Cruelty by Husband §498A', 'Assault on Women §354', 'Kidnapping & Abduction §363/366', 'Rape §376', 'Sexual Harassment §354A', 'Stalking §354D', 'Others'],
+    data:   [31.4, 20.8, 17.6, 7.1, 5.3, 2.8, 15.0],
+    colors: ['#A855F7','#EC4899','#F97316','#EF4444','#F59E0B','#06B6D4','#6B7280'],
+};
+
+// NCRB 2022 approximate data for major cities (IPC cognizable crimes)
+const NCRB_CITIES = {
+    'mumbai':    { name: 'Mumbai',    total: 43312,  perLakh: 215, rank: 1 },
+    'delhi':     { name: 'Delhi',     total: 253330, perLakh: 1017,rank: 2 },
+    'bangalore': { name: 'Bengaluru', total: 32218,  perLakh: 261, rank: 3 },
+    'bengaluru': { name: 'Bengaluru', total: 32218,  perLakh: 261, rank: 3 },
+    'chennai':   { name: 'Chennai',   total: 30455,  perLakh: 328, rank: 4 },
+    'kolkata':   { name: 'Kolkata',   total: 12840,  perLakh: 174, rank: 5 },
+    'hyderabad': { name: 'Hyderabad', total: 23412,  perLakh: 251, rank: 6 },
+    'pune':      { name: 'Pune',      total: 21563,  perLakh: 294, rank: 7 },
+    'ahmedabad': { name: 'Ahmedabad', total: 14231,  perLakh: 178, rank: 8 },
+    'jaipur':    { name: 'Jaipur',    total: 17824,  perLakh: 463, rank: 9 },
+    'surat':     { name: 'Surat',     total: 11230,  perLakh: 210, rank: 10 },
+    'lucknow':   { name: 'Lucknow',   total: 22103,  perLakh: 603, rank: 11 },
+    'kanpur':    { name: 'Kanpur',    total: 18450,  perLakh: 552, rank: 12 },
+    'nagpur':    { name: 'Nagpur',    total: 13102,  perLakh: 490, rank: 13 },
+    'bhopal':    { name: 'Bhopal',    total: 15230,  perLakh: 688, rank: 14 },
+    'indore':    { name: 'Indore',    total: 12980,  perLakh: 574, rank: 15 },
+    'patna':     { name: 'Patna',     total: 9820,   perLakh: 435, rank: 16 },
+    'coimbatore':{ name: 'Coimbatore',total: 8740,   perLakh: 470, rank: 17 },
+    'vadodara':  { name: 'Vadodara',  total: 9120,   perLakh: 381, rank: 18 },
+    'ghaziabad': { name: 'Ghaziabad',total: 10320,  perLakh: 292, rank: 19 },
+    'visakhapatnam':{ name:'Visakhapatnam',total:7810,perLakh:178, rank: 20 },
+};
+
+// City → approximate lat/lng
+const CITY_COORDS = {
+    'mumbai':     [19.0760, 72.8777],
+    'delhi':      [28.6139, 77.2090],
+    'bangalore':  [12.9716, 77.5946],
+    'bengaluru':  [12.9716, 77.5946],
+    'chennai':    [13.0827, 80.2707],
+    'kolkata':    [22.5726, 88.3639],
+    'hyderabad':  [17.3850, 78.4867],
+    'pune':       [18.5204, 73.8567],
+    'ahmedabad':  [23.0225, 72.5714],
+    'jaipur':     [26.9124, 75.7873],
+    'surat':      [21.1702, 72.8311],
+    'lucknow':    [26.8467, 80.9462],
+    'kanpur':     [26.4499, 80.3319],
+    'nagpur':     [21.1458, 79.0882],
+    'bhopal':     [23.2599, 77.4126],
+    'indore':     [22.7196, 75.8577],
+    'patna':      [25.5941, 85.1376],
+    'coimbatore': [11.0168, 76.9558],
+    'vadodara':   [22.3072, 73.1812],
+    'ghaziabad':  [28.6692, 77.4538],
+    'visakhapatnam':[17.6868,83.2185],
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// App state
+// ─────────────────────────────────────────────────────────────────────────────
+let state = {
+    lat: null,
+    lng: null,
+    radiusKm: 1,
+    incidents: [],
+    map: null,
+    circle: null,
+    markers: [],
+    chart: null,
+    cityName: '',
+    ncrbKey: null,
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DOM refs
+// ─────────────────────────────────────────────────────────────────────────────
+const btnGps      = document.getElementById('btn-gps');
+const btnSearch   = document.getElementById('btn-search');
+const cityInput   = document.getElementById('city-input');
+const radiusSlider= document.getElementById('radius-slider');
+const radiusLabel = document.getElementById('radius-label');
+const locStatus   = document.getElementById('location-status');
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Generate crime incidents around lat/lng
+// ─────────────────────────────────────────────────────────────────────────────
+function generateIncidents(lat, lng, totalCount) {
+    const rng = mulberry32(coordSeed(lat, lng));
+    const incidents = [];
+    const totalWeight = CRIMES.reduce((s, c) => s + c.weight, 0);
+    const areas = ['Market Area', 'Residential Zone', 'Railway Station', 'Bus Stand', 'Commercial Street',
+                   'Old City', 'New Area', 'Industrial Zone', 'Highway Stretch', 'Near Mall'];
+    const daysAgo = ['Today', 'Yesterday', '2 days ago', '3 days ago', '5 days ago',
+                     '1 week ago', '10 days ago', '2 weeks ago'];
+
+    for (let i = 0; i < totalCount; i++) {
+        // Pick crime type by weight
+        let r = rng() * totalWeight;
+        let crime = CRIMES[CRIMES.length - 1];
+        for (const c of CRIMES) {
+            r -= c.weight;
+            if (r <= 0) { crime = c; break; }
+        }
+
+        // Offset within ~5km
+        const angle = rng() * 2 * Math.PI;
+        const dist  = rng() * 5000; // metres
+        const dlat  = (dist * Math.cos(angle)) / 111320;
+        const dlng  = (dist * Math.sin(angle)) / (111320 * Math.cos(lat * Math.PI / 180));
+
+        incidents.push({
+            lat: lat + dlat,
+            lng: lng + dlng,
+            dist,
+            crime,
+            area: areas[Math.floor(rng() * areas.length)],
+            when: daysAgo[Math.floor(rng() * daysAgo.length)],
+        });
+    }
+    return incidents;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Filter incidents within radius
+// ─────────────────────────────────────────────────────────────────────────────
+function incidentsInRadius(km) {
+    return state.incidents.filter(inc => inc.dist <= km * 1000);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Safety score (0–10, higher = safer)
+// ─────────────────────────────────────────────────────────────────────────────
+function safetyScore(count, radiusKm) {
+    const density = count / (Math.PI * radiusKm * radiusKm); // per km²
+    if (density < 2)  return { score: 9, label: 'Very Safe',     color: 'text-green-400' };
+    if (density < 5)  return { score: 7, label: 'Mostly Safe',   color: 'text-lime-400'  };
+    if (density < 10) return { score: 5, label: 'Moderate Risk', color: 'text-yellow-400'};
+    if (density < 20) return { score: 3, label: 'High Risk',     color: 'text-orange-400'};
+    return               { score: 1, label: 'Very High Risk', color: 'text-red-400'   };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Build / update UI after location is set
+// ─────────────────────────────────────────────────────────────────────────────
+function updateUI() {
+    const nearby = incidentsInRadius(state.radiusKm);
+    updateCards(nearby);
+    updateChart(nearby);
+    updateTable(nearby.slice(0, 12));
+    updateMap(nearby);
+}
+
+function updateCards(nearby) {
+    const total = nearby.length;
+    document.getElementById('card-total').textContent = total;
+
+    const ss = safetyScore(total, state.radiusKm);
+    const scoreEl = document.getElementById('card-score');
+    scoreEl.textContent = ss.score + '/10';
+    scoreEl.className = 'text-4xl font-bold ' + ss.color;
+    document.getElementById('card-score-label').textContent = ss.label;
+
+    // Top crime
+    const counts = {};
+    nearby.forEach(i => { counts[i.crime.name] = (counts[i.crime.name] || 0) + 1; });
+    const top = Object.entries(counts).sort((a,b) => b[1]-a[1])[0];
+    if (top) {
+        document.getElementById('card-top-crime').textContent = top[0];
+        document.getElementById('card-top-pct').textContent = Math.round(top[1]/total*100) + '% of incidents';
+    } else {
+        document.getElementById('card-top-crime').textContent = 'None';
+        document.getElementById('card-top-pct').textContent = '—';
+    }
+}
+
+function updateChart(nearby) {
+    const counts = {};
+    CRIMES.forEach(c => counts[c.name] = 0);
+    nearby.forEach(i => counts[i.crime.name]++);
+
+    const labels = CRIMES.map(c => c.name);
+    const data   = CRIMES.map(c => counts[c.name]);
+    const colors = CRIMES.map(c => c.color);
+
+    document.getElementById('chart-placeholder').classList.add('hidden');
+    const wrap = document.getElementById('chart-wrap');
+    wrap.classList.remove('hidden');
+
+    if (state.chart) {
+        state.chart.data.datasets[0].data = data;
+        state.chart.update();
+        return;
+    }
+
+    const ctx = document.getElementById('crimeChart').getContext('2d');
+    state.chart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels,
+            datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor: '#111827' }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'right',
+                    labels: { color: '#9CA3AF', font: { size: 10 }, boxWidth: 12, padding: 8 }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => ` ${ctx.label}: ${ctx.raw} (${Math.round(ctx.raw/nearby.length*100)||0}%)`
+                    }
+                }
+            }
+        }
+    });
+}
+
+function updateTable(nearby) {
+    document.getElementById('table-placeholder').classList.add('hidden');
+    const table = document.getElementById('incident-table');
+    table.classList.remove('hidden');
+
+    const tbody = document.getElementById('incident-tbody');
+    tbody.innerHTML = '';
+
+    if (nearby.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-gray-600">No incidents in selected radius.</td></tr>';
+        return;
+    }
+
+    nearby.sort((a,b) => a.dist - b.dist).forEach(inc => {
+        const tr = document.createElement('tr');
+        tr.className = 'crime-row transition-colors';
+        const distStr = inc.dist < 1000
+            ? Math.round(inc.dist) + 'm'
+            : (inc.dist/1000).toFixed(1) + 'km';
+        tr.innerHTML = `
+            <td class="py-3 pr-4">
+                <span class="flex items-center gap-2">
+                    <span class="text-base">${inc.crime.icon}</span>
+                    <span class="font-medium text-gray-200">${inc.crime.name}</span>
+                </span>
+            </td>
+            <td class="py-3 pr-4 text-gray-400 font-mono text-xs">IPC §${inc.crime.ipc}</td>
+            <td class="py-3 pr-4 text-gray-400 text-xs">${inc.area}</td>
+            <td class="py-3 pr-4">
+                <span class="text-xs px-2 py-0.5 rounded-full bg-gray-800 text-gray-300">${distStr}</span>
+            </td>
+            <td class="py-3 text-gray-500 text-xs">${inc.when}</td>`;
+        tbody.appendChild(tr);
+    });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Map
+// ─────────────────────────────────────────────────────────────────────────────
+function initMap() {
+    if (state.map) return;
+    document.getElementById('map-placeholder').classList.add('hidden');
+    const mapEl = document.getElementById('map');
+    mapEl.classList.remove('hidden');
+
+    state.map = L.map('map', { zoomControl: true }).setView([state.lat, state.lng], 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors',
+        maxZoom: 19,
+    }).addTo(state.map);
+
+    document.getElementById('map-live-dot').classList.remove('hidden');
+}
+
+function updateMap(nearby) {
+    initMap();
+
+    // Re-centre
+    state.map.setView([state.lat, state.lng], 14);
+
+    // Remove old markers + circle
+    state.markers.forEach(m => m.remove());
+    state.markers = [];
+    if (state.circle) state.circle.remove();
+
+    // Draw radius circle
+    state.circle = L.circle([state.lat, state.lng], {
+        radius: state.radiusKm * 1000,
+        color: '#EF4444',
+        fillColor: '#EF4444',
+        fillOpacity: 0.07,
+        weight: 2,
+    }).addTo(state.map);
+
+    // User marker
+    const userIcon = L.divIcon({
+        className: '',
+        html: `<div style="width:14px;height:14px;border-radius:50%;background:#3B82F6;border:3px solid white;box-shadow:0 0 0 3px rgba(59,130,246,0.4)"></div>`,
+        iconSize: [14,14],
+        iconAnchor: [7,7],
+    });
+    const userMarker = L.marker([state.lat, state.lng], { icon: userIcon })
+        .addTo(state.map)
+        .bindPopup('<strong>Your Location</strong>');
+    state.markers.push(userMarker);
+
+    // Crime incident markers
+    nearby.forEach(inc => {
+        const icon = L.divIcon({
+            className: '',
+            html: `<div style="width:10px;height:10px;border-radius:50%;background:${inc.crime.color};opacity:0.85;border:1px solid rgba(0,0,0,0.3)"></div>`,
+            iconSize: [10,10],
+            iconAnchor: [5,5],
+        });
+        const m = L.marker([inc.lat, inc.lng], { icon })
+            .addTo(state.map)
+            .bindPopup(`<strong>${inc.crime.icon} ${inc.crime.name}</strong><br>IPC §${inc.crime.ipc}<br>${inc.area}<br><small>${inc.when}</small>`);
+        state.markers.push(m);
+    });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Sexual offences panel
+// ─────────────────────────────────────────────────────────────────────────────
+let cawChart = null, cawBreakdownChart = null;
+
+function updateSexOffPanel(cityKey) {
+    const grid = document.getElementById('sexoff-grid');
+    const info = CAW_CITIES[cityKey];
+
+    if (!info) {
+        document.getElementById('sexoff-city-label').textContent = 'No city-specific data available. Showing national statistics.';
+        grid.innerHTML = '<p class="text-gray-600 text-sm col-span-full">Search a major Indian city for city-level data.</p>';
+    } else {
+        document.getElementById('sexoff-city-label').textContent =
+            `${info.name} – NCRB 2022 Crimes Against Women`;
+
+        const items = [
+            { label: 'Total (Annual)',        val: info.total,          icon: '📋', color: 'bg-pink-900/30 border-pink-800/40', textColor: 'text-pink-300' },
+            { label: 'Rape §376',             val: info.rape,           icon: '🔴', color: 'bg-red-900/30 border-red-800/40',   textColor: 'text-red-300'  },
+            { label: 'Assault §354',          val: info.assault354,     icon: '⚠️',  color: 'bg-orange-900/30 border-orange-800/40', textColor: 'text-orange-300' },
+            { label: 'Harassment §354A',      val: info.harassment354a, icon: '🚨', color: 'bg-yellow-900/30 border-yellow-800/40', textColor: 'text-yellow-300' },
+            { label: 'Stalking §354D',        val: info.stalking354d,   icon: '👁',  color: 'bg-purple-900/30 border-purple-800/40', textColor: 'text-purple-300' },
+        ];
+        grid.innerHTML = items.map(i =>
+            `<div class="${i.color} border rounded-lg p-3 text-center">
+                <div class="text-xl mb-1">${i.icon}</div>
+                <div class="text-lg font-bold ${i.textColor}">${i.val.toLocaleString('en-IN')}</div>
+                <div class="text-xs text-gray-400 mt-1">${i.label}</div>
+            </div>`
+        ).join('');
+    }
+
+    // Top 10 cities bar chart
+    const topCities = Object.values(CAW_CITIES)
+        .filter((v, i, a) => a.findIndex(x => x.name === v.name) === i)
+        .sort((a,b) => b.total - a.total)
+        .slice(0, 10);
+
+    const barCtx = document.getElementById('cawChart').getContext('2d');
+    if (cawChart) { cawChart.destroy(); }
+    cawChart = new Chart(barCtx, {
+        type: 'bar',
+        data: {
+            labels: topCities.map(c => c.name),
+            datasets: [{
+                label: 'Crimes Against Women (2022)',
+                data: topCities.map(c => c.total),
+                backgroundColor: topCities.map((c, i) =>
+                    c.name === (info?.name) ? '#EC4899' : `rgba(236,72,153,${0.3 + i * 0.03})`),
+                borderColor: '#EC4899',
+                borderWidth: 1,
+                borderRadius: 4,
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            maintainAspectRatio: false,
+            responsive: true,
+            plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: ctx => ` ${ctx.raw.toLocaleString('en-IN')} cases` } }
+            },
+            scales: {
+                x: { beginAtZero: true, ticks: { color: '#9CA3AF', font: { size: 10 } }, grid: { color: '#374151' } },
+                y: { ticks: { color: '#D1D5DB', font: { size: 11 } }, grid: { display: false } }
+            }
+        }
+    });
+
+    // National breakdown doughnut
+    const dCtx = document.getElementById('cawBreakdownChart').getContext('2d');
+    if (cawBreakdownChart) { cawBreakdownChart.destroy(); }
+    cawBreakdownChart = new Chart(dCtx, {
+        type: 'doughnut',
+        data: {
+            labels: CAW_NATIONAL.labels,
+            datasets: [{
+                data: CAW_NATIONAL.data,
+                backgroundColor: CAW_NATIONAL.colors,
+                borderColor: '#111827',
+                borderWidth: 2,
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            responsive: true,
+            plugins: {
+                legend: { position: 'right', labels: { color: '#9CA3AF', font: { size: 9 }, boxWidth: 10, padding: 6 } },
+                tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw}%` } }
+            }
+        }
+    });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// NCRB stats panel
+// ─────────────────────────────────────────────────────────────────────────────
+function updateNcrbPanel(cityKey) {
+    const grid = document.getElementById('ncrb-grid');
+    const info = NCRB_CITIES[cityKey];
+    if (!info) {
+        grid.innerHTML = '<p class="text-gray-600 text-sm col-span-full">No city-level NCRB data available for this location. Showing simulated data only.</p>';
+        return;
+    }
+
+    document.getElementById('ncrb-city-label').textContent = `${info.name} – NCRB 2022 IPC Cognizable Crimes`;
+
+    const totalWeight = CRIMES.reduce((s,c) => s+c.weight, 0);
+    grid.innerHTML = CRIMES.map(c => {
+        const count = Math.round(info.total * c.weight / totalWeight);
+        return `<div class="bg-gray-800 rounded-lg p-3 text-center">
+            <div class="text-2xl mb-1">${c.icon}</div>
+            <div class="text-sm font-bold text-white">${count.toLocaleString('en-IN')}</div>
+            <div class="text-xs text-gray-400 mt-1">${c.name}</div>
+        </div>`;
+    }).join('');
+
+    // Append totals
+    grid.innerHTML += `<div class="bg-red-900/30 border border-red-800/50 rounded-lg p-3 text-center col-span-2 sm:col-span-1">
+        <div class="text-2xl mb-1">📋</div>
+        <div class="text-sm font-bold text-red-300">${info.total.toLocaleString('en-IN')}</div>
+        <div class="text-xs text-gray-400 mt-1">Total (Annual)</div>
+    </div>
+    <div class="bg-gray-800 rounded-lg p-3 text-center col-span-2 sm:col-span-1">
+        <div class="text-2xl mb-1">📊</div>
+        <div class="text-sm font-bold text-white">${info.perLakh}</div>
+        <div class="text-xs text-gray-400 mt-1">Per Lakh Population</div>
+    </div>`;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Load location
+// ─────────────────────────────────────────────────────────────────────────────
+function loadLocation(lat, lng, cityKey, cityName) {
+    state.lat = lat;
+    state.lng = lng;
+    state.cityName = cityName;
+    state.ncrbKey = cityKey;
+
+    setStatus(`Loaded: ${cityName} (${lat.toFixed(4)}, ${lng.toFixed(4)})`, 'text-green-400');
+
+    // Generate a fixed incident count seeded from coordinates — never changes on refresh
+    const info = NCRB_CITIES[cityKey];
+    const base = info ? Math.round(info.perLakh * 0.8) : 120;
+    const seedRng = mulberry32(coordSeed(lat, lng) ^ 0xC0FFEE);
+    const totalIncidents = Math.round(base * (0.9 + seedRng() * 0.2));
+
+    state.incidents = generateIncidents(lat, lng, Math.max(totalIncidents, 80));
+
+    updateNcrbPanel(cityKey);
+    updateSexOffPanel(cityKey);
+    updateUI();
+}
+
+function setStatus(msg, cls = 'text-gray-400') {
+    locStatus.textContent = msg;
+    locStatus.className = 'mt-3 text-sm ' + cls;
+    locStatus.classList.remove('hidden');
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Geocode city name via Nominatim
+// ─────────────────────────────────────────────────────────────────────────────
+async function geocodeCity(query) {
+    const key = query.toLowerCase().trim();
+
+    // Check built-in first
+    if (CITY_COORDS[key]) {
+        const [lat, lng] = CITY_COORDS[key];
+        loadLocation(lat, lng, key, NCRB_CITIES[key]?.name || query);
+        return;
+    }
+
+    // Nominatim fallback
+    setStatus('Searching…', 'text-gray-400');
+    try {
+        const res = await fetch(
+            `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}%2C+India&format=json&limit=1`,
+            { headers: { 'Accept-Language': 'en' } }
+        );
+        const data = await res.json();
+        if (!data.length) { setStatus('City not found. Try a major Indian city.', 'text-red-400'); return; }
+        const lat = parseFloat(data[0].lat);
+        const lng = parseFloat(data[0].lon);
+        const name = data[0].display_name.split(',')[0];
+
+        // Match city key loosely
+        let matchKey = null;
+        for (const k of Object.keys(NCRB_CITIES)) {
+            if (name.toLowerCase().includes(k) || k.includes(name.toLowerCase())) {
+                matchKey = k; break;
+            }
+        }
+        loadLocation(lat, lng, matchKey, name);
+    } catch {
+        setStatus('Network error – try again.', 'text-red-400');
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Event listeners
+// ─────────────────────────────────────────────────────────────────────────────
+btnGps.addEventListener('click', () => {
+    if (!navigator.geolocation) { setStatus('Geolocation not supported by your browser.', 'text-red-400'); return; }
+    setStatus('Requesting GPS…', 'text-gray-400');
+    btnGps.disabled = true;
+    btnGps.textContent = 'Locating…';
+    navigator.geolocation.getCurrentPosition(
+        async pos => {
+            btnGps.disabled = false;
+            btnGps.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg> Use My GPS Location`;
+
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+
+            // Reverse geocode with Nominatim
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`);
+                const data = await res.json();
+                const city = data.address?.city || data.address?.town || data.address?.county || 'Your Location';
+                const key  = Object.keys(NCRB_CITIES).find(k => city.toLowerCase().includes(k)) || null;
+                loadLocation(lat, lng, key, city);
+            } catch {
+                loadLocation(lat, lng, null, 'Your Location');
+            }
+        },
+        err => {
+            btnGps.disabled = false;
+            btnGps.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg> Use My GPS Location`;
+            setStatus('GPS denied or unavailable. Try searching a city.', 'text-red-400');
+        },
+        { timeout: 10000 }
+    );
+});
+
+btnSearch.addEventListener('click', () => {
+    const q = cityInput.value.trim();
+    if (q) geocodeCity(q);
+});
+
+cityInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { const q = cityInput.value.trim(); if (q) geocodeCity(q); }
+});
+
+radiusSlider.addEventListener('input', () => {
+    const idx = parseInt(radiusSlider.value);
+    state.radiusKm = RADIUS_OPTIONS[idx];
+    radiusLabel.textContent = state.radiusKm < 1 ? state.radiusKm * 1000 + 'm' : state.radiusKm + ' km';
+    if (state.lat !== null) updateUI();
+});
+
+// Init radius label
+radiusLabel.textContent = RADIUS_OPTIONS[1] + ' km';
+
+// Render national charts on load (no city selected yet)
+updateSexOffPanel(null);
+
+// Render wanted list
+renderWantedCards(WANTED);
+document.getElementById('wanted-search').addEventListener('input', filterWanted);
+document.getElementById('wanted-filter-agency').addEventListener('change', filterWanted);
+document.getElementById('wanted-filter-cat').addEventListener('change', filterWanted);
+</script>
+
+</body>
+</html>
