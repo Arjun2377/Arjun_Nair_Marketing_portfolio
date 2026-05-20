@@ -187,6 +187,87 @@
             </div>
         </div>
 
+        <!-- Sexual Offences Statistics Panel -->
+        <div class="bg-gray-900 rounded-xl border border-pink-900/40 p-5">
+            <div class="flex items-start justify-between flex-wrap gap-2 mb-4">
+                <div>
+                    <h2 class="text-sm font-semibold text-pink-300 uppercase tracking-wider flex items-center gap-2">
+                        <span>Crimes Against Women – NCRB Data</span>
+                    </h2>
+                    <p id="sexoff-city-label" class="text-xs text-gray-500 mt-1">City-level figures from NCRB Annual Report 2022</p>
+                </div>
+                <span class="text-xs bg-pink-900/40 text-pink-300 px-2 py-1 rounded-full border border-pink-800/50">Aggregate statistics only</span>
+            </div>
+
+            <!-- IPC breakdown cards -->
+            <div id="sexoff-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-5">
+                <!-- Filled by JS -->
+            </div>
+
+            <!-- Bar chart for crimes against women trend -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
+                <div>
+                    <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Top 10 Cities – Crimes Against Women (2022)</h3>
+                    <div style="position:relative;height:260px;">
+                        <canvas id="cawChart"></canvas>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">National Offence Breakdown (IPC)</h3>
+                    <div style="position:relative;height:260px;">
+                        <canvas id="cawBreakdownChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NSOR info box -->
+            <div class="bg-amber-950/40 border border-amber-700/40 rounded-xl p-5">
+                <div class="flex items-start gap-3">
+                    <div class="bg-amber-600 rounded-lg p-2 flex-shrink-0 mt-0.5">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-amber-300 mb-1">National Sex Offenders Registry (NSOR) – India</h3>
+                        <p class="text-sm text-gray-300 mb-3">
+                            India maintains a <strong class="text-white">National Sex Offenders Registry</strong> operated by the National Crime Records Bureau (NCRB), established on the direction of the Supreme Court of India. It contains profiles of convicted sex offenders including photograph, fingerprints, DNA profile, and address.
+                        </p>
+                        <div class="bg-amber-900/30 border border-amber-700/30 rounded-lg p-3 mb-3 text-sm text-amber-200">
+                            <strong>⚠ The NSOR is restricted to law enforcement agencies only.</strong> It is not a public-facing database. This is a deliberate legal safeguard to prevent vigilante violence and protect due process rights.
+                        </div>
+                        <h4 class="text-sm font-semibold text-gray-300 mb-2">What you CAN do:</h4>
+                        <ul class="text-sm text-gray-400 space-y-1.5 list-none">
+                            <li class="flex items-start gap-2"><span class="text-green-400 mt-0.5">✓</span> Contact your <strong class="text-white">local police station</strong> to report a concern about a specific individual</li>
+                            <li class="flex items-start gap-2"><span class="text-green-400 mt-0.5">✓</span> File a complaint with <strong class="text-white">NCRB</strong> at ncrb.gov.in for data-related queries</li>
+                            <li class="flex items-start gap-2"><span class="text-green-400 mt-0.5">✓</span> Use the <strong class="text-white">POCSO e-Box</strong> to report child sexual abuse</li>
+                            <li class="flex items-start gap-2"><span class="text-green-400 mt-0.5">✓</span> Report cybercrimes at <strong class="text-white">cybercrime.gov.in</strong></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Helplines grid -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+                <div class="bg-red-900/30 border border-red-800/40 rounded-lg p-3 text-center">
+                    <div class="text-2xl font-bold text-red-300">112</div>
+                    <div class="text-xs text-gray-400 mt-1">Emergency (All)</div>
+                </div>
+                <div class="bg-pink-900/30 border border-pink-800/40 rounded-lg p-3 text-center">
+                    <div class="text-2xl font-bold text-pink-300">181</div>
+                    <div class="text-xs text-gray-400 mt-1">Women's Helpline</div>
+                </div>
+                <div class="bg-purple-900/30 border border-purple-800/40 rounded-lg p-3 text-center">
+                    <div class="text-2xl font-bold text-purple-300">1098</div>
+                    <div class="text-xs text-gray-400 mt-1">Childline (POCSO)</div>
+                </div>
+                <div class="bg-blue-900/30 border border-blue-800/40 rounded-lg p-3 text-center">
+                    <div class="text-2xl font-bold text-blue-300">1930</div>
+                    <div class="text-xs text-gray-400 mt-1">Cyber Crime</div>
+                </div>
+            </div>
+        </div>
+
     </main>
 
     <footer class="border-t border-gray-800 py-6 mt-6">
@@ -230,6 +311,35 @@ const CRIMES = [
 ];
 
 const RADIUS_OPTIONS = [0.5, 1, 2, 5];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Crimes Against Women – NCRB 2022 approximate city-level data
+// Source: NCRB Crime in India 2022, Table 3A (Crimes Against Women in Cities)
+// ─────────────────────────────────────────────────────────────────────────────
+const CAW_CITIES = {
+    'delhi':      { name: 'Delhi',        total: 14158, rape: 1212, assault354: 4873, harassment354a: 1934, stalking354d: 903, cruelty498a: 3204, kidnapping: 2032 },
+    'mumbai':     { name: 'Mumbai',       total: 6714,  rape: 684,  assault354: 2102, harassment354a: 812,  stalking354d: 310, cruelty498a: 2010, kidnapping: 796  },
+    'bengaluru':  { name: 'Bengaluru',    total: 2547,  rape: 420,  assault354: 822,  harassment354a: 340,  stalking354d: 178, cruelty498a: 621,  kidnapping: 166  },
+    'bangalore':  { name: 'Bengaluru',    total: 2547,  rape: 420,  assault354: 822,  harassment354a: 340,  stalking354d: 178, cruelty498a: 621,  kidnapping: 166  },
+    'hyderabad':  { name: 'Hyderabad',    total: 2244,  rape: 283,  assault354: 710,  harassment354a: 298,  stalking354d: 142, cruelty498a: 648,  kidnapping: 163  },
+    'chennai':    { name: 'Chennai',      total: 3421,  rape: 310,  assault354: 1021, harassment354a: 487,  stalking354d: 203, cruelty498a: 1108, kidnapping: 292  },
+    'kolkata':    { name: 'Kolkata',      total: 1893,  rape: 218,  assault354: 598,  harassment354a: 230,  stalking354d: 108, cruelty498a: 582,  kidnapping: 157  },
+    'pune':       { name: 'Pune',         total: 2108,  rape: 312,  assault354: 685,  harassment354a: 280,  stalking354d: 130, cruelty498a: 520,  kidnapping: 181  },
+    'lucknow':    { name: 'Lucknow',      total: 2980,  rape: 402,  assault354: 978,  harassment354a: 390,  stalking354d: 198, cruelty498a: 730,  kidnapping: 282  },
+    'jaipur':     { name: 'Jaipur',       total: 2560,  rape: 340,  assault354: 832,  harassment354a: 320,  stalking354d: 158, cruelty498a: 652,  kidnapping: 258  },
+    'ahmedabad':  { name: 'Ahmedabad',    total: 1820,  rape: 210,  assault354: 592,  harassment354a: 245,  stalking354d: 115, cruelty498a: 512,  kidnapping: 146  },
+    'bhopal':     { name: 'Bhopal',       total: 2104,  rape: 320,  assault354: 690,  harassment354a: 280,  stalking354d: 140, cruelty498a: 510,  kidnapping: 164  },
+    'indore':     { name: 'Indore',       total: 1740,  rape: 260,  assault354: 564,  harassment354a: 234,  stalking354d: 118, cruelty498a: 420,  kidnapping: 144  },
+    'nagpur':     { name: 'Nagpur',       total: 1580,  rape: 224,  assault354: 514,  harassment354a: 210,  stalking354d: 102, cruelty498a: 390,  kidnapping: 140  },
+    'patna':      { name: 'Patna',        total: 1240,  rape: 184,  assault354: 404,  harassment354a: 168,  stalking354d: 84,  cruelty498a: 304,  kidnapping: 96   },
+};
+
+// National breakdown proportions (NCRB 2022 – crimes against women, all India)
+const CAW_NATIONAL = {
+    labels: ['Cruelty by Husband §498A', 'Assault on Women §354', 'Kidnapping & Abduction §363/366', 'Rape §376', 'Sexual Harassment §354A', 'Stalking §354D', 'Others'],
+    data:   [31.4, 20.8, 17.6, 7.1, 5.3, 2.8, 15.0],
+    colors: ['#A855F7','#EC4899','#F97316','#EF4444','#F59E0B','#06B6D4','#6B7280'],
+};
 
 // NCRB 2022 approximate data for major cities (IPC cognizable crimes)
 const NCRB_CITIES = {
@@ -545,6 +655,100 @@ function updateMap(nearby) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Sexual offences panel
+// ─────────────────────────────────────────────────────────────────────────────
+let cawChart = null, cawBreakdownChart = null;
+
+function updateSexOffPanel(cityKey) {
+    const grid = document.getElementById('sexoff-grid');
+    const info = CAW_CITIES[cityKey];
+
+    if (!info) {
+        document.getElementById('sexoff-city-label').textContent = 'No city-specific data available. Showing national statistics.';
+        grid.innerHTML = '<p class="text-gray-600 text-sm col-span-full">Search a major Indian city for city-level data.</p>';
+    } else {
+        document.getElementById('sexoff-city-label').textContent =
+            `${info.name} – NCRB 2022 Crimes Against Women`;
+
+        const items = [
+            { label: 'Total (Annual)',        val: info.total,          icon: '📋', color: 'bg-pink-900/30 border-pink-800/40', textColor: 'text-pink-300' },
+            { label: 'Rape §376',             val: info.rape,           icon: '🔴', color: 'bg-red-900/30 border-red-800/40',   textColor: 'text-red-300'  },
+            { label: 'Assault §354',          val: info.assault354,     icon: '⚠️',  color: 'bg-orange-900/30 border-orange-800/40', textColor: 'text-orange-300' },
+            { label: 'Harassment §354A',      val: info.harassment354a, icon: '🚨', color: 'bg-yellow-900/30 border-yellow-800/40', textColor: 'text-yellow-300' },
+            { label: 'Stalking §354D',        val: info.stalking354d,   icon: '👁',  color: 'bg-purple-900/30 border-purple-800/40', textColor: 'text-purple-300' },
+        ];
+        grid.innerHTML = items.map(i =>
+            `<div class="${i.color} border rounded-lg p-3 text-center">
+                <div class="text-xl mb-1">${i.icon}</div>
+                <div class="text-lg font-bold ${i.textColor}">${i.val.toLocaleString('en-IN')}</div>
+                <div class="text-xs text-gray-400 mt-1">${i.label}</div>
+            </div>`
+        ).join('');
+    }
+
+    // Top 10 cities bar chart
+    const topCities = Object.values(CAW_CITIES)
+        .filter((v, i, a) => a.findIndex(x => x.name === v.name) === i)
+        .sort((a,b) => b.total - a.total)
+        .slice(0, 10);
+
+    const barCtx = document.getElementById('cawChart').getContext('2d');
+    if (cawChart) { cawChart.destroy(); }
+    cawChart = new Chart(barCtx, {
+        type: 'bar',
+        data: {
+            labels: topCities.map(c => c.name),
+            datasets: [{
+                label: 'Crimes Against Women (2022)',
+                data: topCities.map(c => c.total),
+                backgroundColor: topCities.map((c, i) =>
+                    c.name === (info?.name) ? '#EC4899' : `rgba(236,72,153,${0.3 + i * 0.03})`),
+                borderColor: '#EC4899',
+                borderWidth: 1,
+                borderRadius: 4,
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            maintainAspectRatio: false,
+            responsive: true,
+            plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: ctx => ` ${ctx.raw.toLocaleString('en-IN')} cases` } }
+            },
+            scales: {
+                x: { beginAtZero: true, ticks: { color: '#9CA3AF', font: { size: 10 } }, grid: { color: '#374151' } },
+                y: { ticks: { color: '#D1D5DB', font: { size: 11 } }, grid: { display: false } }
+            }
+        }
+    });
+
+    // National breakdown doughnut
+    const dCtx = document.getElementById('cawBreakdownChart').getContext('2d');
+    if (cawBreakdownChart) { cawBreakdownChart.destroy(); }
+    cawBreakdownChart = new Chart(dCtx, {
+        type: 'doughnut',
+        data: {
+            labels: CAW_NATIONAL.labels,
+            datasets: [{
+                data: CAW_NATIONAL.data,
+                backgroundColor: CAW_NATIONAL.colors,
+                borderColor: '#111827',
+                borderWidth: 2,
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            responsive: true,
+            plugins: {
+                legend: { position: 'right', labels: { color: '#9CA3AF', font: { size: 9 }, boxWidth: 10, padding: 6 } },
+                tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw}%` } }
+            }
+        }
+    });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // NCRB stats panel
 // ─────────────────────────────────────────────────────────────────────────────
 function updateNcrbPanel(cityKey) {
@@ -599,6 +803,7 @@ function loadLocation(lat, lng, cityKey, cityName) {
     state.incidents = generateIncidents(lat, lng, Math.max(totalIncidents, 80));
 
     updateNcrbPanel(cityKey);
+    updateSexOffPanel(cityKey);
     updateUI();
 }
 
@@ -701,6 +906,9 @@ radiusSlider.addEventListener('input', () => {
 
 // Init radius label
 radiusLabel.textContent = RADIUS_OPTIONS[1] + ' km';
+
+// Render national charts on load (no city selected yet)
+updateSexOffPanel(null);
 </script>
 
 </body>
