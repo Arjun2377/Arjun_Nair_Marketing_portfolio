@@ -1129,10 +1129,11 @@ function loadLocation(lat, lng, cityKey, cityName) {
 
     setStatus(`Loaded: ${cityName} (${lat.toFixed(4)}, ${lng.toFixed(4)})`, 'text-green-400');
 
-    // Generate a realistic number of incidents (density based on city)
+    // Generate a fixed incident count seeded from coordinates — never changes on refresh
     const info = NCRB_CITIES[cityKey];
     const base = info ? Math.round(info.perLakh * 0.8) : 120;
-    const totalIncidents = Math.round(base * (0.8 + Math.random() * 0.4));
+    const seedRng = mulberry32(coordSeed(lat, lng) ^ 0xC0FFEE);
+    const totalIncidents = Math.round(base * (0.9 + seedRng() * 0.2));
 
     state.incidents = generateIncidents(lat, lng, Math.max(totalIncidents, 80));
 
